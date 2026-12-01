@@ -1,3 +1,26 @@
+"""
+STL Plotter:
+A real-time visualization node that dynamically builds and updates Matplotlib subplots for each monitored STL formula, graphing discrete satisfaction verdicts (or continuous robustness metrics) over time as data arrives.
+
+Inputs:
+    Topic: /stl_metrics (configurable via metrics_topic or remapping to /stl_verdicts) - Subscriber: std_msgs.msg.Float64MultiArray - Array formatted as [t, state_0, state_1, ...] from event_listener.
+
+    Parameters: phi_names, metrics_topic
+
+Outputs:
+    None (ROS topics) - Renders a live Matplotlib GUI window with one dynamic subplot per formula in phi_names.
+
+To launch:
+ros2 run ros2_stl_eval_plotter stl_plotter --ros-args --params-file src/ros2_stl_eval/config/stl_params.yaml \
+                                                      -p metrics_topic:=/stl_verdicts \
+                                                      -r /stl_metrics:=/stl_verdicts
+
+To launch (inline, without YAML):
+ros2 run ros2_stl_eval_plotter stl_plotter --ros-args -p phi_names:="['is_moving', 'in_bounds', 'is_fast_enough']" \
+                                                      -p metrics_topic:=/stl_verdicts \
+                                                      -r /stl_metrics:=/stl_verdicts
+"""
+
 #!/usr/bin/env python3
 import rclpy
 from rclpy.node import Node

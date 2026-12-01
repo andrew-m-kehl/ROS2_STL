@@ -5,6 +5,13 @@ Inputs:
 
 Outputs: 
         Topic: /turtle1/cmd_vel
+
+Launch:
+ros2 run driver manual_driver
+
+For Create3
+ros2 run driver manual_driver --ros-args \
+ -r /turtle1/cmd_vel:=turtle2/cmd_vel
 */
 
 

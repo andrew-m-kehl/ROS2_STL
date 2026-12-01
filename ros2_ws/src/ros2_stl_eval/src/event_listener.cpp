@@ -1,3 +1,26 @@
+/*
+Event Listener:
+A downstream subscriber that unpacks continuous STLRom robustness triplets from the STL monitor, logs state transitions to the console whenever a formula changes satisfaction status, and republishes discrete state values for downstream logic.
+
+Inputs:
+    Topic: /stl_metrics (configurable via metrics_topic) - Subscriber: std_msgs::msg::Float64MultiArray - Array formatted as [t, (est, low, up) * N, latency_ms].
+
+    Parameters: metrics_topic, verdicts_topic, phi_names
+
+Outputs:
+    Topic: /stl_verdicts (configurable via verdicts_topic) - 
+    Publisher: std_msgs::msg::Float64MultiArray - Array formatted as [t, state_0, state_1, ...] where 1 = SATISFIED and 0 = VIOLATED/UNCERTAIN.
+
+To launch:
+ros2 run ros2_stl_eval event_listener --ros-args --params-file src/ros2_stl_eval/config/stl_params.yaml
+
+To Launch: (inline without YAML):
+ros2 run ros2_stl_eval event_listener --ros-args \
+  -p metrics_topic:=/stl_metrics \
+  -p verdicts_topic:=/stl_verdicts \
+  -p phi_names:="['is_moving', 'in_bounds', 'is_fast_enough']"
+*/
+
 #include <rclcpp/rclcpp.hpp>
 #include <std_msgs/msg/float64_multi_array.hpp>
 

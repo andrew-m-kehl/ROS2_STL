@@ -1,6 +1,8 @@
 /**:
   ros__parameters:
-    
+    max_speed: 4.0
+    speed_multiplier: 2.5
+
     # Square 
     waypoints_x: [2.5, 8.5, 8.5, 2.5]
     waypoints_y: [2.5, 2.5, 8.5, 8.5]

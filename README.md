@@ -2,11 +2,19 @@
 
 A modular ROS 2 architecture integrating the STLRom C++ engine to evaluate Signal Temporal Logic (STL) formulas in real-time. This repository contains launch files for turtlesim as well as the Create3 Robot
 
-## File system archetecture:
+## 1. Clone the library from Github
+```bash
+git clone https://github.com/andrew-m-kehl/ROS2_STL
+```
+
+
+### File system archetecture:
 ```text
 ros2_ws/
 └── src/
     ├── driver/
+    │   ├── config/
+    │   │   ├── waypoints.yaml
     │   ├── include/
     │   ├── launch/
     │   │   ├── odom_driver.launch.py
@@ -44,15 +52,47 @@ ros2_ws/
     └── README.md
 ```
 
-```text
+## 2. Build the STLRom Library
+#### Navigate to the STLRom directory and compile the engine from source:
+Terminal:
+```bash
+cd ros2_stl_eval/src/STLRom
+mkdir build && cd build
+cmake ..
+make
+```
 
-       iRobot Create 3                 Turtlesim
-       nav_msgs/Odometry              turtlesim/Pose
+## 3. Build the ROS 2 Workspace
+#### Navigate to the workspace and build the ROS 2 packages:
+Terminal:
+```bash
+cd ros2_ws
+```
+Terminal:
+```bash
+colcon build --symlink-install
+```
+
+then
+
+```bash
+source install/setup.bash
+```
+# System Workflow
+
+```text
+      +----------------+             +-----------+
+      | iRobot Create3 |             | Turtlesim |
+      |     Driver     |             |  Driver   |
+      +----------------+             +-----------+                               
               |                            |
               v                            v
-       +--------------+             +------------------+
-       | Odom Adapter |             | Turtlesim Adapter|
-       +--------------+             +------------------+
+       nav_msgs/Odometry             turtlesim/Pose
+              |                            |
+              v                            v
+       +--------------+           +-------------------+
+       | Odom Adapter |           | Turtlesim Adapter |
+       +--------------+           +-------------------+
               |                            |
               |                            |
               +------------+---------------+
@@ -63,7 +103,7 @@ ros2_ws/
                            |
                            v
                 +----------------------+ 
-                |  Generic Monitor     |
+                | Generic STL Monitor  |
                 |        (C++)         |   
                 +----------------------+   
                            |
@@ -85,94 +125,242 @@ ros2_ws/
                            v
                 +----------------------+ 
                 |    STL Plotter       |
-                |       (C++)          |
+                |     (Python)         |
                 +----------------------+
 
 
 ```
-## 1. Build the STLRom Library
-Navigate to the STLRom directory and compile the engine from source:
+## TurtleSim Directions
+#### Spawn the first turtle:
+##### Terminal:
 ```bash
-cd STLRom
-mkdir build && cd build
-cmake ..
-make
+ros2 run turtlesim turtlesim_node
 ```
 
-## 2. Build the ROS 2 Workspace
-Navigate to the workspace and build the ROS 2 packages:
+# Driver Files
 
+### point_driver.cpp
+Point Driver is a basic waypoint navigator that receives a list of X/Y coordinates and continuously drives the TurtleSim robot betwen those points. It also supports a manual override that allows another node to take control of the robot. When autonomous driving is toggled, the TurtleSim robot will continue to the last node it was heading towards.
+#### Launch Point Driver
+##### Terminal:
 ```bash
-cd ros2_ws
+ros2 run driver point_driver --ros-args \
+  -p waypoints_x:="[2.5, 8.5, 8.5, 2.5]" \
+  -p waypoints_y:="[2.5, 2.5, 8.5, 8.5]" \
+  -p max_speed:=4.0
 ```
 
-For a new install:
-
+### odometry_driver.cpp
+Odometry driver is a timed trajectory navigator that recieves a list of X/Y coordinates then calculates linear and angular velocities and durations to move the TurtleSim robot to each of those points. It also supports a manual override that allows another node to take control of the robot. When the manual override is toggled, the location is saved via time spent at that particular velocity. When autonomous driving is toggled, the TurtleSim robot will go back to the point at which manual mode was toggled to continue.or
+#### Launch Odometry Driver
+##### Terminal:
 ```bash
-colcon build
+ros2 run driver odom_driver --ros-args \
+  -p waypoints_x:="[2.5, 8.5, 8.5, 2.5]" \
+  -p waypoints_y:="[2.5, 2.5, 8.5, 8.5]" \
+  -p speed_multiplier:=1.5
+```
+### manual_driver.cpp - Manual Control 
+Manual Driver is a standalone teleoperation node that allows manual control of the robot using W/S/A/D.
+
+#### Launch Manual Driver
+##### Terminal:
+```bash
+ros2 run driver manual_driver
 ```
 
-or use this command if you are just adjusting the stl_params 
-
+### Spawn a 2nd turtle and launch a driver for turtle2
+##### Terminal:
 ```bash
-colcon build --symlink-install
+ros2 service call /spawn turtlesim/srv/Spawn "{x: 2.5, y: 2.5, theta: 0.0, name: 'turtle2'}"
+```
+then 
+#### Launch Point Driver for turtle2
+##### Terminal:
+```bash
+ros2 run driver point_driver --ros-args \
+  -r __node:=point_driver_2 \
+  -r /turtle1/pose:=/turtle2/pose \
+  -r /turtle1/cmd_vel:=/turtle2/cmd_vel \
+  -p waypoints_x:="[2.5, 8.5, 8.5, 2.5]" \
+  -p waypoints_y:="[2.5, 2.5, 8.5, 8.5]" \
+  -p max_speed:=6.0
+```
+or
+#### Launch Odometry Driver for turtle2
+##### Terminal:
+```bash
+ros2 run driver odom_driver --ros-args \
+  -r __node:=odom_driver_2 \
+  -r /turtle1/pose:=/turtle2/pose \
+  -r /turtle1/cmd_vel:=/turtle2/cmd_vel \
+  -p waypoints_x:="[2.5, 8.5, 8.5, 2.5]" \
+  -p waypoints_y:="[2.5, 2.5, 8.5, 8.5]" \
+  -p speed_multiplier:=1.5
+```
+#### Launch Manual Driver for turtle2
+##### Terminal:
+```bash
+ros2 run driver manual_driver --ros-args \
+ -r /turtle1/cmd_vel:=turtle2/cmd_vel
+```
+#### waypoints.yaml
+The waypoints file feeds the X/Y waypoints, the max_speed (point_driver.cpp) or speed_multiplier (odom_driver.cpp) to allow the use of the launch file. 
+
+# Adapter Files
+### turtlesim_adapter.cpp
+Converts turtlesim pose messages published from nav_msg::msg::Odometry to std_msg::msg::Float64MultiArray.
+
+##### Terminal:
+```bash
+ros2 run ros2_stl_eval turtlesim_adapter
 ```
 
-then
+### odom_adapter.cpp
+Converts ROS2 position and velocity messages published from nav_msg::msg::Odometry to std_msg::msg::Float64MultiArray.
 
+##### Terminal:
 ```bash
-source install/setup.bash
+ros2 run driver odom_adapter --ros-args -p odom_topic:=/robot1/odom
 ```
 
-## 3. Launch the system using Launch files.
+# Evaluation Files
+### generic_stl_monitor.cpp
+Generic STL Monitor is a real-time Signal Temporal Logic (STL) runtime monitoring node wrapping the STLRom engine. It takes in time-stamped telemetry vectors, evaluates multiple STL formulas over sliding lookahead windows, logs benchmark latency statistics, and publishes continuous robustness bounds.
 
-Launch the evaluator and plotter:
+##### Terminal:
+```bash
+ros2 run ros2_stl_eval generic_stl_monitor --ros-args \
+  -p formula_string:=$'signal x, y, v\nis_moving := v[t] > 0.01\n' \
+  -p signal_names:="['x', 'y', 'v']" \
+  -p phi_names:="['is_moving']" \
+  -p phi_lookaheads:="[0.0]"
+```
+##### Running Multiple formulas simultaneously.
+Keep a trailing newline: Always end the string with \n (or a blank line before the closing quote), as STLRom's parser can reject the last formula if it hits EOF without a newline.
+
+Sub-formulas work too: You can define helper predicates inside formula_string and only list the top-level formulas you want published in phi_names.
+
+Match phi_lookaheads: phi_names and phi_lookaheads must still have the exact same length, or the node will throw a validation error on startup.
+
+##### Terminal:
+```bash
+ros2 run ros2_stl_eval generic_stl_monitor --ros-args \
+  -p formula_string:='signal x, y, v
+  is_moving := v[t] > 0.01
+  in_bounds := (x[t] >= 2.0) and (x[t] <= 9.0) and (y[t] >= 2.0) and (y[t] <= 9.0)
+  is_fast_enough := ev_[0, 2] (v[t] > 1.0)' \
+  -p signal_names:="['x', 'y', 'v']" \
+  -p phi_names:="['is_moving', 'in_bounds', 'is_fast_enough']" \
+  -p phi_lookaheads:="[0.0, 0.0, 2.0]"
+```
+
+ ### generic_stl_monitor.cpp with formulas.stl and stl_params.yaml
+Multiple formulas and parameters can easily be kept track of in the formula and parameters files. 
+
+Formulas are kept in the formula file:              formulas.stl
+
+Formula Names and lookahead_windows are kept in:    stl_params.yaml
+
+
+##### Terminal:
+```bash
+ros2 run ros2_stl_eval generic_stl_monitor --ros-args \
+       --params-file src/ros2_stl_eval/config/stl_params.yaml \
+       -p formula_file:=src/ros2_stl_eval/config/formulas.stl
+```
+
+### event_listener.cpp
+Event Listener is a downstream subscriber that unpacks continuous STLRom robustness triplets from the STL monitor, logs state transitions to the console whenever a formula changes satisfaction status, and republishes discrete state values for downstream logic.
+
+##### Terminal:
+```bash
+ros2 run ros2_stl_eval event_listener --ros-args \
+  -p metrics_topic:=/stl_metrics \
+  -p verdicts_topic:=/stl_verdicts \
+  -p phi_names:="['is_moving']"
+```
+Event_listener does not parse STL math, so you do not pass formula_string (or signal_names / phi_lookaheads) to it—you only need to pass the exact same phi_names list in the same order so it unpacks the /stl_metrics array correctly.
+
+##### Terminal:
+```bash
+ros2 run ros2_stl_eval event_listener --ros-args \
+  -p metrics_topic:=/stl_metrics \
+  -p verdicts_topic:=/stl_verdicts \
+  -p phi_names:="['is_moving', 'in_bounds', 'is_fast_enough']"
+```
+### event_listener.cpp with stl_params.yaml
+Event Listener can pull parameters from the stl_params.yaml file.
+##### Terminal
+```bash
+ros2 run ros2_stl_eval event_listener --ros-args \
+  --params-file src/ros2_stl_eval/config/stl_params.yaml \
+  -p metrics_topic:=/stl_metrics \
+  -p verdicts_topic:=/stl_verdicts
+```
+
+### stl_plotter.py
+STL Plotter is a real-time visualization node that dynamically builds and updates Matplotlib subplots for each monitored STL formula, graphing discrete satisfaction verdicts (or continuous robustness metrics) over time as data arrives.
+
+```bash
+ros2 run ros2_stl_eval_plotter stl_plotter --ros-args \
+  -p phi_names:="['is_moving', 'in_bounds', 'is_fast_enough']" \
+  -p metrics_topic:=/stl_verdicts \
+  -r /stl_metrics:=/stl_verdicts
+```
+
+### stl_plotter.py with stl_params.yaml
+STL Plotter can pull parameters from the stl_params.yaml file.
+##### Terminal:
+```bash
+ros2 run ros2_stl_eval_plotter stl_plotter --ros-args \
+  --params-file src/ros2_stl_eval/config/stl_params.yaml \
+  -p metrics_topic:=/stl_verdicts \
+  -r /stl_metrics:=/stl_verdicts
+```
+
+=============================================================================================
+# Launch Files
+
+The launch files will launch multiple nodes without the need to open additoinal terminal windows. 
+
+### Launch the Evaluator, Listener and Plotter:
 In Terminal 1:
 
 ```bash
 ros2 launch ros2_stl_eval turtlesim_eval.launch.py
 ```
 
-Launch the driver:
-In Terminal 2:
+
+### Point Driver Launch:
+Terminal 2:
 ```bash
 ros2 launch driver point_driver.launch.py
 ```
-
-
-
-### 3.1a. Launch the system individually.
-
-In terminal 1:
+or
+Terminal 2:
+### Odometry Driver Launch:
 ```bash
-ros2 run ros2_stl_eval turtlesim_adapter
-```
-
-In terminal 2:
-```bash
-ros2 run ros2_stl_eval generic_stl_monitor --ros-args \
-       --params-file ~/Desktop/CodingFiles/ROS2_STL/ros2_ws/src/ros2_stl_eval/config/stl_params.yaml \
-       -p formula_file:=/home/Andy/Desktop/CodingFiles/ROS2_STL/ros2_ws/src/ros2_stl_eval/config/formulas.stl
-```
-In Terminal 3:
-```bash
-ros2 run ros2_stl_eval event_listener
-```
-
-In Terminal 4:
-```bash
-ros2 run ros2_stl_eval_plotter stl_plotter
-```
-
-In Terminal 5:
-```bash
-ros2 launch driver point_driver.launch.py
+ros2 launch driver odom_driver.launch.py
 ```
 
 
 
 
+
+#
 ### If the plotter file somehow gets lost:
 ```bash
 chmod +x src/turtle_square_driver/src/stl_plotter.py
 ```
+
+=============================================================================================
+## Create3 iRobot Direcitons
+
+
+Manual Driver
+```bash
+ros2 run driver manual_driver --ros-args \
+ -r /turtle1/cmd_vel:=robot1/cmd_vel
+```
+=============================================================================================

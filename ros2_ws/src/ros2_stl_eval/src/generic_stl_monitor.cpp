@@ -1,3 +1,47 @@
+/*
+Generic STL Monitor:
+A real-time Signal Temporal Logic (STL) runtime monitoring node wrapping the STLRom engine. Ingests time-stamped telemetry vectors, evaluates multiple STL formulas over sliding lookahead windows, logs benchmark latency statistics, and publishes continuous robustness bounds.
+
+Inputs:
+    Topic: /stl_input (configurable via input_topic) - Subscriber: std_msgs::msg::Float64MultiArray - Time-stamped signal vector [t, signal_0, signal_1, ...].
+
+    Parameters: input_topic, metrics_topic, formula_file, signal_names, phi_names, phi_lookaheads, publish_rate, bench_log_interval
+
+Outputs:
+    Topic: /stl_metrics (configurable via metrics_topic) - Publisher: std_msgs::msg::Float64MultiArray - Evaluation timestamp, per-formula robustness triplets [estimate, lower_bound, upper_bound], and callback latency in ms.
+
+Parameters:
+  Required:
+    formula_string / formula_file (str)    Formula string or Path to the .stl formula file.
+    signal_names        (str)              Comma-separated names, must match .stl signal declarations.
+    formula_name        (str)              Name of the formula to evaluate.
+    lookahead_window    (double)           Sliding window in seconds.
+  
+  Optional (to do):
+    input_topic         (str,    default /stl_input)  Topic to subscribe to
+    params              (str,    default "")          Inline STL param overrides: "W2=5,W3=3"
+    publish_rate        (double, default 0.0)         Hz, 0 = evaluate on every message
+    bench_log_interval  (int,    default 500)         Print stats every N evaluations
+
+
+Launch Example:
+
+ros2 run ros2_stl_eval generic_stl_monitor --ros-args \
+  -p formula_string:=$'signal x, y, v\n is_not_moving := v[t] < 0.01\n' \
+  -p signal_names:="['x', 'y', 'v']" \
+  -p phi_names:="['is_not_moving']" \
+  -p phi_lookaheads:="[0.0]"
+
+Multiple formulas can be run simultaneously with the formula file and parameter file. 
+Formulas are kept in the formula file:              formulas.stl
+Formula Names and lookahead_windows are kept in:    stl_params.yaml
+
+Launch Example with formula and parameter file:
+
+ros2 run ros2_stl_eval generic_stl_monitor --ros-args --params-file src/ros2_stl_eval/config/stl_params.yaml \
+                                                      -p formula_file:=src/ros2_stl_eval/config/formulas.stl
+*/
+
 #include <rclcpp/rclcpp.hpp>
 #include <std_msgs/msg/float64_multi_array.hpp>
 
@@ -25,17 +69,17 @@ public:
         input_topic_ = this->declare_parameter<std::string>("input_topic", "/stl_input");
         metrics_topic_ = this->declare_parameter<std::string>("metrics_topic", "/stl_metrics");
         formula_file_ = this->declare_parameter<std::string>("formula_file", "");
+        formula_string_ = this->declare_parameter<std::string>("formula_string", "");
         signal_names_ = this->declare_parameter<std::vector<std::string>>("signal_names", std::vector<std::string>{"x", "y", "v"});
         phi_names_ = this->declare_parameter<std::vector<std::string>>("phi_names", std::vector<std::string>{});
         phi_lookaheads_ = this->declare_parameter<std::vector<double>>("phi_lookaheads", std::vector<double>{});
         
         publish_rate_ = this->declare_parameter<double>("publish_rate", 0.0);
-        bench_log_interval_ = this->declare_parameter<int>("bench_log_interval", 500);
+        bench_log_interval_ = this->declare_parameter<int>("bench_log_interval", 1);
 
         // 2. Validate parameters
-        if (formula_file_.empty()) {
-            throw std::runtime_error("Required parameter 'formula_file' was not provided.");
-            return;
+        if (formula_file_.empty() && formula_string_.empty()) {
+            throw std::runtime_error("Either 'formula_file' or 'formula_string' must be provided.");
         }
 
         if (signal_names_.empty()) {
@@ -75,12 +119,23 @@ public:
             phi_lookaheads_.begin(), phi_lookaheads_.end());
 
         // 3. Initialize STLRom
-        RCLCPP_INFO(this->get_logger(), "Loading STL formulas from: %s", formula_file_.c_str());
-        if (!stl_driver_.parse_file(formula_file_)) {
-            throw std::runtime_error("STLRom failed to parse formula file: " + formula_file_);
+        if (!formula_string_.empty()) {
+            if (!formula_file_.empty()) {
+                RCLCPP_WARN(this->get_logger(),
+                    "Both 'formula_string' and 'formula_file' were provided; using inline 'formula_string'.");
+            }
+            RCLCPP_INFO(this->get_logger(), "Loading STL formulas from inline 'formula_string' parameter.");
+            if (!stl_driver_.parse_string(formula_string_)) {
+                throw std::runtime_error("STLRom failed to parse inline formula_string.");
+            }
+            RCLCPP_INFO(this->get_logger(), "Successfully parsed inline STL formula string.");
+        } else {
+            RCLCPP_INFO(this->get_logger(), "Loading STL formulas from file: %s", formula_file_.c_str());
+            if (!stl_driver_.parse_file(formula_file_)) {
+                throw std::runtime_error("STLRom failed to parse formula file: " + formula_file_);
+            }
+            RCLCPP_INFO(this->get_logger(), "Successfully loaded STL formula file.");
         }
-
-        RCLCPP_INFO(this->get_logger(), "Successfully loaded STL formula file.");
 
         // 4. Create publisher and subscriber
         metrics_pub_ = this->create_publisher<std_msgs::msg::Float64MultiArray>(metrics_topic_, 10);
@@ -92,7 +147,7 @@ public:
         RCLCPP_INFO(this->get_logger(), "Generic STL Monitor initialized");
         RCLCPP_INFO(this->get_logger(), "Input topic:  %s", input_topic_.c_str());
         RCLCPP_INFO(this->get_logger(), "Output topic: %s", metrics_topic_.c_str());
-        RCLCPP_INFO(this->get_logger(), "Formula file: %s", formula_file_.c_str());
+        RCLCPP_INFO(this->get_logger(), "Formula source: %s",!formula_string_.empty() ? "<inline formula_string>" : formula_file_.c_str());
         RCLCPP_INFO(this->get_logger(), "Number of signals: %zu", signal_names_.size());
         RCLCPP_INFO(this->get_logger(), "Number of formulas: %zu", phi_names_.size());
 
@@ -119,7 +174,8 @@ private:
     std::vector<double> phi_lookaheads_;
     double publish_rate_{0.0};
     double max_lookahead_{0.0};
-    int bench_log_interval_{500};
+    int bench_log_interval_{1};
+    std::string formula_string_;
 
     // ROS interfaces
     rclcpp::Subscription<std_msgs::msg::Float64MultiArray>::SharedPtr
