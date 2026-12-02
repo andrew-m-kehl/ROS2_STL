@@ -278,7 +278,7 @@ Event Listener is a downstream subscriber that unpacks continuous STLRom robustn
 ros2 run ros2_stl_eval event_listener --ros-args \
   -p metrics_topic:=/stl_metrics \
   -p verdicts_topic:=/stl_verdicts \
-  -p phi_names:="['is_moving']"
+  -p phi_names:="['in_bounds']"
 ```
 Event_listener does not parse STL math, so you do not pass formula_string (or signal_names / phi_lookaheads) to it—you only need to pass the exact same phi_names list in the same order so it unpacks the /stl_metrics array correctly.
 
@@ -289,6 +289,7 @@ ros2 run ros2_stl_eval event_listener --ros-args \
   -p verdicts_topic:=/stl_verdicts \
   -p phi_names:="['is_moving', 'in_bounds', 'is_fast_enough']"
 ```
+
 ### event_listener.cpp with stl_params.yaml
 Event Listener can pull parameters from the stl_params.yaml file.
 ##### Terminal
@@ -304,7 +305,15 @@ STL Plotter is a real-time visualization node that dynamically builds and update
 
 ```bash
 ros2 run ros2_stl_eval_plotter stl_plotter --ros-args \
-  -p phi_names:="['is_moving', 'in_bounds', 'is_fast_enough']" \
+  -p phi_names:="['is_moving', 'in_bounds', 'is_fast_enough', 'all_nodes']" \
+  -p metrics_topic:=/stl_verdicts \
+  -r /stl_metrics:=/stl_verdicts
+```
+
+Or pick just one
+```bash
+ros2 run ros2_stl_eval_plotter stl_plotter --ros-args \
+  -p phi_names:="['in_bounds']" \
   -p metrics_topic:=/stl_verdicts \
   -r /stl_metrics:=/stl_verdicts
 ```

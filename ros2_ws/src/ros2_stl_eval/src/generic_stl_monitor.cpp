@@ -75,7 +75,7 @@ public:
         phi_lookaheads_ = this->declare_parameter<std::vector<double>>("phi_lookaheads", std::vector<double>{});
         
         publish_rate_ = this->declare_parameter<double>("publish_rate", 0.0);
-        bench_log_interval_ = this->declare_parameter<int>("bench_log_interval", 1);
+        bench_log_interval_ = this->declare_parameter<int>("bench_log_interval", 0);
 
         // 2. Validate parameters
         if (formula_file_.empty() && formula_string_.empty()) {
@@ -85,7 +85,7 @@ public:
         if (signal_names_.empty()) {
             throw std::runtime_error("Parameter 'signal_names' cannot be empty.");
             return;
-        }
+        }std_msgs::msg::Float64MultiArray output;
 
         if (phi_names_.empty()) {
             throw std::runtime_error("Parameter 'phi_names' cannot be empty.");
@@ -174,7 +174,7 @@ private:
     std::vector<double> phi_lookaheads_;
     double publish_rate_{0.0};
     double max_lookahead_{0.0};
-    int bench_log_interval_{1};
+    int bench_log_interval_{0};
     std::string formula_string_;
 
     // ROS interfaces
@@ -290,6 +290,15 @@ private:
         // Evaluate all formulas
         std_msgs::msg::Float64MultiArray output;
         output.data.reserve(2 + phi_names_.size() * 3);
+        output.layout.dim.reserve(phi_names_.size());
+
+        for (const auto &name : phi_names_) {
+            std_msgs::msg::MultiArrayDimension dim;
+            dim.label = name;
+            dim.size = 3;   // [estimate, lower_bound, upper_bound]
+            dim.stride = 3;
+            output.layout.dim.push_back(dim);
+        }
 
         // First output value: current timestamp.
         output.data.push_back(timestamp);

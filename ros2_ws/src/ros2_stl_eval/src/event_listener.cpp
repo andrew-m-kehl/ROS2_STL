@@ -23,7 +23,7 @@ ros2 run ros2_stl_eval event_listener --ros-args \
 
 #include <rclcpp/rclcpp.hpp>
 #include <std_msgs/msg/float64_multi_array.hpp>
-
+#include <unordered_map>
 #include <string>
 #include <vector>
 
@@ -57,31 +57,40 @@ private:
 
     void metrics_callback(const std_msgs::msg::Float64MultiArray::SharedPtr msg)
     {
-        const size_t n = phi_names_.size();
-        const size_t expected = 2 + 3 * n;  // [t, (est, low, up) * n, latency_ms]
-        if (msg->data.size() < expected) {
-            RCLCPP_WARN_THROTTLE(
-                this->get_logger(), *this->get_clock(), 5000,
-                "Expected >= %zu values, got %zu.", expected, msg->data.size());
-            return;
+        if (msg->data.empty()) return;
+        std::unordered_map<std::string, size_t> name_to_idx;
+        for (size_t j = 0; j < msg->layout.dim.size(); ++j) {
+            name_to_idx[msg->layout.dim[j].label] = j;
         }
 
         const double t = msg->data[0];
 
         std_msgs::msg::Float64MultiArray out;
-        out.data.reserve(1 + n);
+        out.data.reserve(1 + phi_names_.size());
         out.data.push_back(t);
 
-        for (size_t i = 0; i < n; ++i) {
-            const double est = msg->data[1 + 3 * i];
-            const double low = msg->data[1 + 3 * i + 1];
-            const double up  = msg->data[1 + 3 * i + 2];
+        for (size_t i = 0; i < phi_names_.size(); ++i) {
+            auto it = name_to_idx.find(phi_names_[i]);
+            if (it == name_to_idx.end()) {
+                RCLCPP_WARN_THROTTLE(
+                    this->get_logger(), *this->get_clock(), 5000,
+                    "Formula '%s' not found in /stl_metrics.", phi_names_[i].c_str());
+                return;
+            }
+
+            const size_t j = it->second;
+            const size_t base = 1 + 3 * j;
+            if (base + 2 >= msg->data.size()) return;
+
+            const double est = msg->data[base];
+            const double low = msg->data[base + 1];
+            const double up  = msg->data[base + 2];
 
             int state = 0;  // UNCERTAIN
             if (low > 0.0) {
                 state = 1;  // SATISFIED
             } else if (up < 0.0) {
-                state = 0; // VIOLATED
+                state = 0;  // VIOLATED
             }
 
             if (state != last_states_[i]) {
