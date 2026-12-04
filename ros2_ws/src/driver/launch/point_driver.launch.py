@@ -7,7 +7,7 @@ def generate_launch_description():
     # Pull the waypoints from the new centralized eval package
     params_file = os.path.join(
         get_package_share_directory('driver'),
-        'config',
+        'waypoints',
         'waypoints.yaml'
     )
 

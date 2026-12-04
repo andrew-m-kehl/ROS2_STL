@@ -6,146 +6,133 @@ from launch_ros.actions import Node
 
 
 def generate_launch_description():
-    driver_waypoints = os.path.join(
-        get_package_share_directory('driver'), 'config', 'waypoints.yaml'
-    )
-    eval_config_dir = os.path.join(
-        get_package_share_directory('ros2_stl_eval'), 'config'
-    )
-    yaml_params = os.path.join(eval_config_dir, 'stl_params.yaml')
-    stl_file_path = os.path.join(eval_config_dir, 'formulas.stl')
+    eval_dir = get_package_share_directory('ros2_stl_eval')
+    driver_dir = get_package_share_directory('driver')
 
-    # Spawn turtle2 at (2.5, 2.5) after a 1-second delay so turtlesim_node is ready
+    waypoints_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints.yaml')
+    formulas_yaml = os.path.join(eval_dir, 'formulas', '2t_formulas.yaml')
+    formulas_stl = os.path.join(eval_dir, 'formulas', '2t_formulas.stl')  
+
+    # 1. Turtlesim
+    turtlesim_node = Node(
+        package='turtlesim',
+        executable='turtlesim_node',
+        name='turtlesim',
+        output='screen',
+    )
+
+    # 2. Spawn turtle2 after 1 second so turtlesim's /spawn service is ready
     spawn_turtle2 = TimerAction(
         period=1.0,
         actions=[
             ExecuteProcess(
                 cmd=[
                     'ros2', 'service', 'call', '/spawn', 'turtlesim/srv/Spawn',
-                    "{x: 2.5, y: 2.5, theta: 0.0, name: 'turtle2'}"
+                    "{x: 9.0, y: 9.0, theta: 0.0, name: 'turtle2'}"
                 ],
-                output='screen'
+                output='screen',
             )
-        ]
+        ],
     )
 
+    # 3. Odom Drivers (two different speed multipliers)
+    driver_turtle1 = Node(
+        package='driver',
+        executable='odom_driver',
+        name='odom_driver_turtle1',
+        parameters=[
+            waypoints_yaml,
+            {'speed_multiplier': 2.0},
+        ],
+        output='screen',
+    )
+
+    driver_turtle2 = Node(
+        package='driver',
+        executable='odom_driver',
+        name='odom_driver_turtle2',
+        parameters=[
+            waypoints_yaml,
+            {'speed_multiplier': 1.0},
+        ],
+        remappings=[
+            ('/turtle1/pose', '/turtle2/pose'),
+            ('/turtle1/cmd_vel', '/turtle2/cmd_vel'),
+        ],
+        output='screen',
+    )
+
+    # 4. Turtlesim Adapters (bridging each turtle to its own STL input topic)
+    adapter_turtle1 = Node(
+        package='ros2_stl_eval',
+        executable='turtlesim_adapter',
+        name='adapter_turtle1',
+        remappings=[
+            ('/stl_input', '/turtle1/stl_input'),
+        ],
+        output='screen',
+    )
+
+    adapter_turtle2 = Node(
+        package='ros2_stl_eval',
+        executable='turtlesim_adapter',
+        name='adapter_turtle2',
+        remappings=[
+            ('/turtle1/pose', '/turtle2/pose'),
+            ('/stl_input', '/turtle2/stl_input'),
+        ],
+        output='screen',
+    )
+
+    # 5. Fused Multi-Source STL Monitor
+    stl_monitor = Node(
+        package='ros2_stl_eval',
+        executable='generic_stl_monitor',
+        name='stl_monitor_node',
+        parameters=[
+            formulas_yaml,
+            {'formula_file': formulas_stl},
+        ],
+        output='screen',
+    )
+
+    # 6. Event Listener (filtered to safe_distance)
+    event_listener = Node(
+        package='ros2_stl_eval',
+        executable='event_listener',
+        name='event_listener',
+        parameters=[{
+            'metrics_topic': '/stl_metrics',
+            'verdicts_topic': '/stl_verdicts',
+            'phi_names': ['c10','c20','safe_distance'],
+        }],
+        output='screen',
+    )
+
+    # 7. Real-Time Plotter (filtered to safe_distance)
+    stl_plotter = Node(
+        package='ros2_stl_eval_plotter',
+        executable='stl_plotter',
+        name='stl_plotter',
+        parameters=[{
+            'metrics_topic': '/stl_verdicts',
+            'phi_names': ['c10','c20','safe_distance'],
+        }],
+        remappings=[
+            ('/stl_metrics', '/stl_verdicts'),
+        ],
+        output='screen',
+    )
+    
+
     return LaunchDescription([
-        # --- Simulator ---
-        Node(
-            package='turtlesim',
-            executable='turtlesim_node',
-            name='sim'
-        ),
+        turtlesim_node,
         spawn_turtle2,
-
-        # ==========================================
-        # PIPELINE 1: turtle1 (max_speed = 7.0)
-        # ==========================================
-        Node(
-            package='driver',
-            executable='point_driver',
-            name='point_driver_1',
-            parameters=[driver_waypoints, {'max_speed': 7.0}],
-            output='screen'
-        ),
-        Node(
-            package='ros2_stl_eval',
-            executable='turtlesim_adapter',
-            name='adapter_1',
-            remappings=[('/stl_input', '/turtle1/stl_input')]
-        ),
-        Node(
-            package='ros2_stl_eval',
-            executable='generic_stl_monitor',
-            name='stl_monitor_1',
-            parameters=[
-                yaml_params,
-                {
-                    'formula_file': stl_file_path,
-                    'input_topic': '/turtle1/stl_input',
-                    'metrics_topic': '/turtle1/stl_metrics'
-                }
-            ],
-            output='screen'
-        ),
-        Node(
-            package='ros2_stl_eval',
-            executable='event_listener',
-            name='event_listener_1',
-            parameters=[
-                yaml_params,
-                {
-                    'metrics_topic': '/turtle1/stl_metrics',
-                    'verdicts_topic': '/turtle1/stl_verdicts'
-                }
-            ],
-            output='screen'
-        ),
-        Node(
-            package='ros2_stl_eval_plotter',
-            executable='stl_plotter',
-            name='stl_plotter_1',
-            parameters=[yaml_params, {'metrics_topic': '/turtle1/stl_verdicts'}],
-            remappings=[('/stl_metrics', '/turtle1/stl_verdicts')],
-            output='screen'
-        ),
-
-        # ==========================================
-        # PIPELINE 2: turtle2 (max_speed = 3.0)
-        # ==========================================
-        Node(
-            package='driver',
-            executable='point_driver',
-            name='point_driver_2',
-            parameters=[driver_waypoints, {'max_speed': 3.0}],
-            remappings=[
-                ('/turtle1/pose', '/turtle2/pose'),
-                ('/turtle1/cmd_vel', '/turtle2/cmd_vel')
-            ],
-            output='screen'
-        ),
-        Node(
-            package='ros2_stl_eval',
-            executable='turtlesim_adapter',
-            name='adapter_2',
-            remappings=[
-                ('/turtle1/pose', '/turtle2/pose'),
-                ('/stl_input', '/turtle2/stl_input')
-            ]
-        ),
-        Node(
-            package='ros2_stl_eval',
-            executable='generic_stl_monitor',
-            name='stl_monitor_2',
-            parameters=[
-                yaml_params,
-                {
-                    'formula_file': stl_file_path,
-                    'input_topic': '/turtle2/stl_input',
-                    'metrics_topic': '/turtle2/stl_metrics'
-                }
-            ],
-            output='screen'
-        ),
-        Node(
-            package='ros2_stl_eval',
-            executable='event_listener',
-            name='event_listener_2',
-            parameters=[
-                yaml_params,
-                {
-                    'metrics_topic': '/turtle2/stl_metrics',
-                    'verdicts_topic': '/turtle2/stl_verdicts'
-                }
-            ],
-            output='screen'
-        ),
-        Node(
-            package='ros2_stl_eval_plotter',
-            executable='stl_plotter',
-            name='stl_plotter_2',
-            parameters=[yaml_params, {'metrics_topic': '/turtle2/stl_verdicts'}],
-            remappings=[('/stl_metrics', '/turtle2/stl_verdicts')],
-            output='screen'
-        ),
+        driver_turtle1,
+        driver_turtle2,
+        adapter_turtle1,
+        adapter_turtle2,
+        stl_monitor,
+        event_listener,
+        stl_plotter,
     ])

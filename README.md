@@ -13,23 +13,28 @@ git clone https://github.com/andrew-m-kehl/ROS2_STL
 ros2_ws/
 └── src/
     ├── driver/
-    │   ├── config/
+    │   ├── waypoints/
     │   │   ├── waypoints.yaml
     │   ├── include/
     │   ├── launch/
     │   │   ├── odom_driver.launch.py
-    │   │   └── point_driver.launch.py
+    │   │   ├── point_driver.launch.py    
+    │   │   └── two_turtle.launch.py
     │   ├── src/
     │   │   ├── odom_driver.cpp
     │   │   └── point_driver.cpp
     │   ├── CMakeLists.txt
     │   └── package.xml
     ├── ros2_stl_eval/
-    │   ├── config/
-    │   │   └── stl_params.yaml
+    │   ├── formulas/
+    │   │   ├── 1t_formulas.yaml
+    │   │   ├── 1t_formulas.stl
+    │   │   ├── 2t_formulas.yaml
+    │   │   └── 2t_formulas.stl
     │   ├── launch/
-    │   │   ├── odom_eval.launch.py
-    │   │   └── point_eval.launch.py
+    │   │   ├── single_turtle.launch.py   
+    │   │   ├── multi_turtle.launch.py     
+    │   │   └──odom_eval.launch.py
     │   ├── src/
     │   │   ├── turtlesim_adapter.cpp
     │   │   ├── odom_adapter.cpp
@@ -81,21 +86,22 @@ source install/setup.bash
 # System Workflow
 
 ```text
-      +----------------+             +-----------+
-      | iRobot Create3 |             | Turtlesim |
-      |     Driver     |             |  Driver   |
-      +----------------+             +-----------+                               
-              |                            |
-              v                            v
-       nav_msgs/Odometry             turtlesim/Pose
-              |                            |
-              v                            v
-       +--------------+           +-------------------+
-       | Odom Adapter |           | Turtlesim Adapter |
-       +--------------+           +-------------------+
-              |                            |
-              |                            |
-              +------------+---------------+
+      +----------------+        +-----------+       +-----------+
+      | iRobot Create3 |        | Turtlesim1|       | Turtlesim2|
+      |     Driver     |        |  Driver   |       |  Driver   |
+      +----------------+        +-----------+       +-----------+                              
+              |                       |                  |
+              v                       v                  V
+       nav_msgs/Odometry        turtlesim1/Pose        turtlesim2/Pose
+              |                       |                  |
+              v                       v                  V
+       +--------------+      +------------------+       +------------------+ 
+       | Odom Adapter |      |Turtlesim1 Adapter|       |Turtlesim2 Adapter|
+       +--------------+      +------------------+       +------------------+
+              |                       |                         |
+           (x,y,v)                (x1,y1,v1)                (x2,y2,v2)
+              |                       |                         |
+              +------------+----------+-------------------------+
                            |
                            v
                       /stl_input
@@ -353,8 +359,14 @@ Terminal 2:
 ros2 launch driver odom_driver.launch.py
 ```
 
+Multi-turtle test:
+```bash
+ros2 launch driver two_turtle.launch.py
+```
 
-
+```bash
+ros2 launch ros2_stl_eval multi_turtle.launch.py
+```
 
 
 #
@@ -362,6 +374,57 @@ ros2 launch driver odom_driver.launch.py
 ```bash
 chmod +x src/turtle_square_driver/src/stl_plotter.py
 ```
+=============================================================================================
+## Multi-Turtle Test
+
+Spawn Turtle 1:
+```bash
+ros2 run turtlesim turtlesim_node
+```
+Spawn Turtle 2:
+```bash
+ros2 service call /spawn turtlesim/srv/Spawn "{x: 8.0, y: 8.0, theta: 0.0, name: 'turtle2'}"
+
+ros2 run ros2_stl_eval turtlesim_adapter --ros-args \
+  -r __node:=adapter_turtle1 \
+  -r /stl_input:=/turtle1/stl_input
+```
+Start Adapter 1:
+```bash
+ros2 run ros2_stl_eval turtlesim_adapter --ros-args \
+  -r __node:=adapter_turtle1 \
+  -r /stl_input:=/turtle1/stl_input
+```
+
+Start Adapter 2:
+```bash
+ros2 run ros2_stl_eval turtlesim_adapter --ros-args \
+  -r __node:=adapter_turtle2 \
+  -r /turtle1/pose:=/turtle2/pose \
+  -r /stl_input:=/turtle2/stl_input
+```
+
+Start the multi-source monitor
+```bash
+ros2 run ros2_stl_eval generic_stl_monitor --ros-args \
+  --params-file src/ros2_stl_eval/config/AvoidCollsion.yaml \
+  -p formula_file:=src/ros2_stl_eval/config/AvoidCollision.stl
+```
+
+Start the Event Listener:
+```bash
+ros2 run ros2_stl_eval event_listener --ros-args \
+  -p phi_names:="['safe_distance']"
+```
+
+Start the Plotter:
+```bash
+ros2 run ros2_stl_eval_plotter stl_plotter --ros-args \
+  -p phi_names:="['safe_distance']" \
+  -p metrics_topic:=/stl_verdicts \
+  -r /stl_metrics:=/stl_verdicts
+```
+
 
 =============================================================================================
 ## Create3 iRobot Direcitons

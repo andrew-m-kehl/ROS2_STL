@@ -37,6 +37,9 @@ ament_target_dependencies(turtlesim_adapter rclcpp std_msgs turtlesim geometry_m
 add_executable(odom_adapter src/odom_adapter.cpp)
 ament_target_dependencies(odom_adapter rclcpp std_msgs nav_msgs geometry_msgs)
 
+add_executable(safety_supervisor src/safety_supervisor.cpp)
+ament_target_dependencies(safety_supervisor rclcpp std_msgs)
+
 # Link the external STLRom Engine using dynamic relative paths
 target_include_directories(generic_stl_monitor SYSTEM PUBLIC
   "${CMAKE_CURRENT_SOURCE_DIR}/STLRom/include"
@@ -56,10 +59,11 @@ install(TARGETS
   turtlesim_adapter
   odom_adapter
   event_listener
+  safety_supervisor
   DESTINATION lib/${PROJECT_NAME})
 
 install(DIRECTORY 
-  config 
+  formulas
   launch
   DESTINATION share/${PROJECT_NAME})
 

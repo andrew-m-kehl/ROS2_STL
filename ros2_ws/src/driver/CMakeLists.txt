@@ -29,7 +29,7 @@ install(TARGETS
 
 install(DIRECTORY 
   launch
-  config
+  waypoints
   DESTINATION share/${PROJECT_NAME})
 
 ament_package()
