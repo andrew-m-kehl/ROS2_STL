@@ -23,12 +23,12 @@ def generate_launch_description():
 
     # 2. Spawn turtle2 after 1 second so turtlesim's /spawn service is ready
     spawn_turtle2 = TimerAction(
-        period=1.0,
+        period=3.0,
         actions=[
             ExecuteProcess(
                 cmd=[
                     'ros2', 'service', 'call', '/spawn', 'turtlesim/srv/Spawn',
-                    "{x: 9.0, y: 9.0, theta: 0.0, name: 'turtle2'}"
+                    "{x: 8.0, y: 8.0, theta: 0.0, name: 'turtle2'}"
                 ],
                 output='screen',
             )
@@ -53,14 +53,27 @@ def generate_launch_description():
         name='odom_driver_turtle2',
         parameters=[
             waypoints_yaml,
-            {'speed_multiplier': 1.0},
+            {'speed_multiplier': 2.5},
         ],
         remappings=[
             ('/turtle1/pose', '/turtle2/pose'),
             ('/turtle1/cmd_vel', '/turtle2/cmd_vel'),
+            ('/turtle1/speed_scale', '/turtle2/speed_scale'),
         ],
         output='screen',
     )
+
+    # # 3. Point Driver
+    # driver_turtle1 = Node(
+    #     package='driver',
+    #     executable='point_driver',
+    #     name='point_driver_turtle1',
+    #     parameters=[
+    #         waypoints_yaml,
+    #         {'max_speed': 8.0},
+    #     ],
+    #     output='screen',
+    # )
 
     # 4. Turtlesim Adapters (bridging each turtle to its own STL input topic)
     adapter_turtle1 = Node(
@@ -104,26 +117,39 @@ def generate_launch_description():
         parameters=[{
             'metrics_topic': '/stl_metrics',
             'verdicts_topic': '/stl_verdicts',
-            'phi_names': ['c10','c20','safe_distance'],
+            'phi_names': ['safe_1_2','safe_2_1'],
         }],
         output='screen',
     )
 
-    # 7. Real-Time Plotter (filtered to safe_distance)
-    stl_plotter = Node(
-        package='ros2_stl_eval_plotter',
-        executable='stl_plotter',
-        name='stl_plotter',
+    # # 7. Real-Time Plotter (filtered to safe_distance)
+    # stl_plotter = Node(
+    #     package='ros2_stl_eval_plotter',
+    #     executable='stl_plotter',
+    #     name='stl_plotter',
+    #     parameters=[{
+    #         'metrics_topic': '/stl_verdicts',
+    #         'phi_names': ['safe_1_2','safe_2_1'],
+    #     }],
+    #     remappings=[
+    #         ('/stl_metrics', '/stl_verdicts'),
+    #     ],
+    #     output='screen',
+    # )
+    # 8. Safety Supervisor (throttles turtle2 when safe_1_2 is violated)
+    safety_supervisor = Node(
+        package='ros2_stl_eval',
+        executable='safety_supervisor',
+        name='safety_supervisor',
         parameters=[{
-            'metrics_topic': '/stl_verdicts',
-            'phi_names': ['c10','c20','safe_distance'],
+            'verdicts_topic': '/stl_verdicts',
+            'phi_names': ['safe_1_2','safe_2_1'],
+            'yield_scale': 0.1,
+            'cooldown_sec': 12.0,
         }],
-        remappings=[
-            ('/stl_metrics', '/stl_verdicts'),
-        ],
         output='screen',
     )
-    
+
 
     return LaunchDescription([
         turtlesim_node,
@@ -134,5 +160,6 @@ def generate_launch_description():
         adapter_turtle2,
         stl_monitor,
         event_listener,
-        stl_plotter,
+        # stl_plotter,
+        safety_supervisor
     ])

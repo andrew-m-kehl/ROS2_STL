@@ -29,6 +29,7 @@ ros2 run driver odom_driver --ros-args -p waypoints_x:="[2.0, 8.0, 8.0, 2.0]"
 #include <cmath>
 #include <algorithm>
 #include <memory>
+#include <std_msgs/msg/float64.hpp>
 
 #include "rclcpp/rclcpp.hpp"
 #include "geometry_msgs/msg/twist.hpp"
@@ -66,7 +67,7 @@ public:
         this->declare_parameter("waypoints_x", std::vector<double>{});
         this->declare_parameter("waypoints_y", std::vector<double>{});
         this->declare_parameter("speed_multiplier", 1.0);
-
+        
         speed_multiplier_ = this->get_parameter("speed_multiplier").as_double();
         if (speed_multiplier_ <= 0.0) {
             RCLCPP_WARN(this->get_logger(), "speed_multiplier must be > 0. Defaulting to 1.0.");
@@ -87,12 +88,21 @@ public:
             
         override_sub_ = this->create_subscription<std_msgs::msg::Bool>(
             "/manual_override", 10, std::bind(&OdomDriver::override_callback, this, std::placeholders::_1));
+        
+        speed_scale_sub_ = this->create_subscription<std_msgs::msg::Float64>(
+            "/turtle1/speed_scale", 10,
+            [this](const std_msgs::msg::Float64::SharedPtr msg) {
+                if (std::isfinite(msg->data)) {
+                    speed_scale_ = std::clamp(msg->data, 0.0, 2.0);}});    
 
         RCLCPP_INFO(this->get_logger(), "Dynamic Trajectory Driver Started! Waiting for TurtleSim...");
     }
 
 private:
+    double speed_scale_{1.0};
+    rclcpp::Subscription<std_msgs::msg::Float64>::SharedPtr speed_scale_sub_;
     double speed_multiplier_ = 1.0;
+
     double normalize_angle(double angle) {
         while (angle > M_PI) angle -= 2.0 * M_PI;
         while (angle < -M_PI) angle += 2.0 * M_PI;
@@ -294,11 +304,11 @@ private:
         }
 
         auto twist = geometry_msgs::msg::Twist();
-        twist.linear.x = path_[step_index_].linear_x;
-        twist.angular.z = path_[step_index_].angular_z;
+        twist.linear.x = path_[step_index_].linear_x * speed_scale_;
+        twist.angular.z = path_[step_index_].angular_z * speed_scale_;
         publisher_->publish(twist);
 
-        step_elapsed_ += 0.016;
+        step_elapsed_ += 0.016 * speed_scale_;
     }
 
     rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr publisher_;

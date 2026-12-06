@@ -23,6 +23,7 @@ ros2 run driver point_driver --ros-args -p waypoints_x:="[2.0, 8.0, 8.0, 2.0]"
 #include <std_msgs/msg/bool.hpp>
 #include <cmath>
 #include <vector>
+#include <std_msgs/msg/float64.hpp>
 
 using namespace std::chrono_literals;
 
@@ -53,6 +54,12 @@ public:
         // Subscribe to manual override state
         override_sub_ = this->create_subscription<std_msgs::msg::Bool>(
             "/manual_override", 10, std::bind(&PointDriver::override_callback, this, std::placeholders::_1));
+        
+        speed_scale_sub_ = this->create_subscription<std_msgs::msg::Float64>(
+            "/turtle1/speed_scale", 10,
+            [this](const std_msgs::msg::Float64::SharedPtr msg) {
+                if (std::isfinite(msg->data)) {
+                    speed_scale_ = std::clamp(msg->data, 0.0, 2.0);}}); 
 
         // Control loop timer (50 Hz)
         timer_ = this->create_wall_timer(20ms, std::bind(&PointDriver::control_loop, this));
@@ -61,9 +68,11 @@ public:
     }
 
 private:
+    double speed_scale_{1.0};
+    rclcpp::Subscription<std_msgs::msg::Float64>::SharedPtr speed_scale_sub_;
     std::vector<Point> waypoints_;
     size_t current_waypoint_;
-    double max_speed_;
+    double max_speed_ = 1.0;
     
     turtlesim::msg::Pose current_pose_;
     bool pose_received_ = false;

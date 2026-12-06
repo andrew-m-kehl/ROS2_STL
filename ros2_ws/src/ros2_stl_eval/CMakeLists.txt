@@ -38,7 +38,7 @@ add_executable(odom_adapter src/odom_adapter.cpp)
 ament_target_dependencies(odom_adapter rclcpp std_msgs nav_msgs geometry_msgs)
 
 add_executable(safety_supervisor src/safety_supervisor.cpp)
-ament_target_dependencies(safety_supervisor rclcpp std_msgs)
+ament_target_dependencies(safety_supervisor rclcpp std_msgs turtlesim)
 
 # Link the external STLRom Engine using dynamic relative paths
 target_include_directories(generic_stl_monitor SYSTEM PUBLIC

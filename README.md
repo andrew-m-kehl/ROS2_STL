@@ -425,6 +425,15 @@ ros2 run ros2_stl_eval_plotter stl_plotter --ros-args \
   -r /stl_metrics:=/stl_verdicts
 ```
 
+2 Turtle Launch
+```bash
+ros2 launch ros2_stl_eval 2_turtle.launch.py
+```
+
+N Turtle Launch
+```bash
+ros2 launch ros2_stl_eval n_turtle.launch.py num_turtles:=3
+```
 
 =============================================================================================
 ## Create3 iRobot Direcitons

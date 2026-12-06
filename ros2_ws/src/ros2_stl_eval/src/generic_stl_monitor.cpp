@@ -35,7 +35,7 @@ ros2 run ros2_stl_eval generic_stl_monitor --ros-args \
 
 Multiple formulas can be run simultaneously with the formula file and parameter file. 
 Formulas are kept in the formula file:              formulas.stl
-Formula Names and lookahead_windows are kept in:    stl_params.yaml
+Formula Names and lookahead_windows are kept in:    formulas.yaml
 
 Launch Example with formula and parameter file:
 

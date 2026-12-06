@@ -67,6 +67,16 @@ private:
 
         std_msgs::msg::Float64MultiArray out;
         out.data.reserve(1 + phi_names_.size());
+        out.layout.dim.reserve(phi_names_.size());
+
+        for (const auto &name : phi_names_) {
+            std_msgs::msg::MultiArrayDimension dim;
+            dim.label = name;
+            dim.size = 1; 
+            dim.stride = 1;
+            out.layout.dim.push_back(dim);
+        }
+
         out.data.push_back(t);
 
         for (size_t i = 0; i < phi_names_.size(); ++i) {
@@ -94,10 +104,10 @@ private:
             }
 
             if (state != last_states_[i]) {
-                RCLCPP_INFO(
-                    this->get_logger(),
-                    "[%s] %s at t=%.3fs (est=%.4f)",
-                    phi_names_[i].c_str(), state_to_str(state), t, est);
+                // RCLCPP_INFO(
+                //     this->get_logger(),
+                //     "[%s] %s at t=%.3fs (est=%.4f)",
+                //     phi_names_[i].c_str(), state_to_str(state), t, est);
                 last_states_[i] = state;
             }
 

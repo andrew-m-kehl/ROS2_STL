@@ -30,6 +30,9 @@ ros2 run ros2_stl_eval safety_supervisor --ros-args \
 #include <unordered_map>
 #include <vector>
 
+#include <cmath>
+#include <turtlesim/msg/pose.hpp>
+
 class SafetySupervisor : public rclcpp::Node
 {
 public:
@@ -49,7 +52,8 @@ public:
             if (std::regex_match(name, match, pair_pattern_)) {
                 int i = std::stoi(match[1].str());
                 int j = std::stoi(match[2].str());
-                ensure_turtle(std::max(i, j));
+                ensure_turtle(i);
+                ensure_turtle(j);
             }
         }
 
@@ -70,9 +74,12 @@ public:
 private:
     struct TurtleState {
         rclcpp::Publisher<std_msgs::msg::Float64>::SharedPtr pub;
+        rclcpp::Subscription<turtlesim::msg::Pose>::SharedPtr pose_sub;
+        turtlesim::msg::Pose pose;
+        bool has_pose{false};
         double current_scale{1.0};
         double last_violation_time{-1e9};
-    };
+    };  
 
     double now_sec() const
     {
@@ -84,11 +91,48 @@ private:
         if (turtles_.find(turtle_id) != turtles_.end()) {
             return;
         }
-        const std::string topic = "/turtle" + std::to_string(turtle_id) + "/speed_scale";
+        const std::string scale_topic = "/turtle" + std::to_string(turtle_id) + "/speed_scale";
+        const std::string pose_topic = "/turtle" + std::to_string(turtle_id) + "/pose";
+
         TurtleState state;
-        state.pub = this->create_publisher<std_msgs::msg::Float64>(topic, 10);
+        state.pub = this->create_publisher<std_msgs::msg::Float64>(scale_topic, 10);
+        state.pose_sub = this->create_subscription<turtlesim::msg::Pose>(
+            pose_topic, 10,
+            [this, turtle_id](const turtlesim::msg::Pose::SharedPtr msg) {
+                auto &st = turtles_.at(turtle_id);
+                st.pose = *msg;
+                st.has_pose = true;
+            });
+
         turtles_.emplace(turtle_id, std::move(state));
-        RCLCPP_INFO(this->get_logger(), "Registered speed override publisher: %s", topic.c_str());
+        RCLCPP_INFO(this->get_logger(), "Registered turtle%d (%s, %s)",
+            turtle_id, scale_topic.c_str(), pose_topic.c_str());
+    }
+
+    int pick_yielding_turtle(int i, int j) const
+    {
+        const auto &ti = turtles_.at(i);
+        const auto &tj = turtles_.at(j);
+
+        if (!ti.has_pose || !tj.has_pose) {
+            return std::max(i, j);
+        }
+
+        const double dx = tj.pose.x - ti.pose.x;
+        const double dy = tj.pose.y - ti.pose.y;
+
+        // Positive means the other turtle is in front of this turtle
+        const double i_behind = std::cos(ti.pose.theta) * dx + std::sin(ti.pose.theta) * dy;
+        const double j_behind = std::cos(tj.pose.theta) * (-dx) + std::sin(tj.pose.theta) * (-dy);
+
+        if (i_behind > 0.0 && j_behind <= 0.0) {
+            return i;
+        }
+        if (j_behind > 0.0 && i_behind <= 0.0) {
+            return j;
+        }
+        // Head-on or side-by-side: tie-break by higher ID
+        return std::max(i, j);
     }
 
     void set_scale(int turtle_id, double scale, const std::string &reason)
@@ -136,11 +180,12 @@ private:
 
             const int i = std::stoi(match[1].str());
             const int j = std::stoi(match[2].str());
-            const int yielding_id = std::max(i, j);
-            ensure_turtle(yielding_id);
+            ensure_turtle(i);
+            ensure_turtle(j);
 
             const double state = msg->data[1 + idx];
             if (state < 0.5) {  // VIOLATED (0.0)
+                const int yielding_id = pick_yielding_turtle(i, j);
                 turtles_.at(yielding_id).last_violation_time = now;
                 set_scale(yielding_id, yield_scale_, names[idx] + " VIOLATED");
             }

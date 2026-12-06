@@ -15,6 +15,6 @@
     metrics_topic: "/stl_metrics" 
     
     # STL Formulas
-    phi_names: ["c10", "c20", "safe_distance"]
+    phi_names: ["c10", "c20", "safe_1_2", safe_2_1]
    
-    phi_lookaheads: [0.0, 0.0, 0.0]
+    phi_lookaheads: [0.0, 0.0, 0.0, 0.0]
