@@ -1,27 +1,65 @@
 /*
 Odometry Driver: 
-A time-based trajectory driver that calculates angular velocities, linear velocities and duration to move a turtlesim robot sequentially through a list of provided X/Y coordinates, calculating the angles and speed to reach each point. 
+A time-based trajectory driver that calculates angular velocities, linear velocities and duration to move a turtlesim robot sequentially through a list of provided X/Y coordinates, calculating the angles and speed to reach each point. Supports manual override, speed scaling, and pull-over avoidance.
+
+Modes:
+    AUTO       - Plays back the precomputed circuit scaled by speed_scale.
+    BRAKING    - Publishes zero Twist for 3 ticks after manual override engages.
+    MANUAL     - Yields /turtle1/cmd_vel to an external controller.
+    AVOIDING   - Steps right by avoid_offset (falls back left if [1.0, 10.0]
+                 wall clamping leaves < 0.5 * |offset|), realigns, and holds.
+    RECOVERING - Drives back to the saved circuit pose and resyncs step progress.
 
 Inputs:
-    Topic: /turtle1/pose -  Subscriber: turtlesim::msg::Pose - Receives the turtlesims current position, orientation and velocity.
-      	   /manual_override - Subscriber: std_msgs::msg::Bool - Boolean to determine automation or manual control. 
-      		    
-      
-    Parameters: waypoints_x, waypoints_y
+    /turtle1/pose         (turtlesim::msg::Pose)  Current pose; ticks control loop.
+    /manual_override      (std_msgs::msg::Bool)   true -> BRAKING/MANUAL; false -> RECOVERING.
+    /turtle1/speed_scale  (std_msgs::msg::Float64) Clamped to [0.0, 2.0]; AUTO only.
+    /turtle1/avoid_offset (std_msgs::msg::Float64) Clamped to [-3.0, 3.0]; nonzero enters
+                                                   AVOIDING from AUTO, 0.0 triggers RECOVERING.
 
 Outputs:
-    Topic: /turtle1/cmd_vel - Publisher: geometry_msgs::msg::Twist  - Velocity commands.
+    /turtle1/cmd_vel      (geometry_msgs::msg::Twist) Velocity commands (suppressed in MANUAL).
 
-Inputs:
-        Topic: /odom (nav_msg::msg::Odometry)
-        Parameters: odom_topic
-Outputs:
-        Topic: /stl_input (Time, X, Y, V)
+Parameters:
+    waypoints_x      (double[], default: [])   Loop X coordinates.
+    waypoints_y      (double[], default: [])   Loop Y coordinates (paired by shorter length).
+    speed_multiplier (double,   default: 1.0)  Scales base 2.0 lin / 1.5 ang; <= 0 -> 1.0.
 
-To launch:
-ros2 run driver odom_driver --ros-args -p waypoints_x:="[2.0, 8.0, 8.0, 2.0]" 
-                                       -p waypoints_y:="[2.0, 2.0, 8.0, 8.0]"
-                                       -p speed_multiplier:=2.5 
+To Launch:
+ros2 run driver odom_driver --ros-args \
+  -p waypoints_x:="[2.0, 8.0, 8.0, 2.0]" \
+  -p waypoints_y:="[2.0, 2.0, 8.0, 8.0]" \
+  -p speed_multiplier:=2.5
+
+For turtleN (N > 1), remap /turtle1/{pose,cmd_vel,speed_scale,avoid_offset}
+to /turtleN/... (and /manual_override if you want per-turtle override).
+
+To Launch turtle2:
+ros2 run driver odom_driver --ros-args \
+  -r __node:=odom_driver_turtle2 \
+  -r /turtle1/pose:=/turtle2/pose \
+  -r /turtle1/cmd_vel:=/turtle2/cmd_vel \
+  -r /turtle1/speed_scale:=/turtle2/speed_scale \
+  -r /turtle1/avoid_offset:=/turtle2/avoid_offset \
+  -p waypoints_x:="[2.0, 2.0, 8.0, 8.0]" \
+  -p waypoints_y:="[2.0, 8.0, 8.0, 2.0]" \
+  -p speed_multiplier:=2.5
+
+Launch file (Turtle1 does not have remappings):
+Node(
+    package='driver',
+    executable='odom_driver',
+    name='odom_driver_turtle2',
+    parameters=[
+        {'waypoints_x:="[2.0, 2.0, 8.0, 8.0]'},
+        {'waypoints_y:="[2.0, 8.0, 8.0, 2.0]'},
+        {'speed_multiplier': 2.0},
+    ],
+    remappings=[
+        ('/turtle1/pose', '/turtle2/pose'),
+        ('/turtle1/cmd_vel', '/turtle2/cmd_vel'),
+        ('/turtle1/speed_scale', '/turtle2/speed_scale'),
+        ('/turtle1/avoid_offset', f'/turtle2/avoid_offset'),
 */
 
 #include <chrono>
@@ -56,7 +94,8 @@ enum class DriverMode {
     AUTO,
     MANUAL,
     BRAKING,
-    RECOVERING
+    RECOVERING, 
+    AVOIDING
 };
 
 class OdomDriver : public rclcpp::Node {
@@ -66,8 +105,8 @@ public:
         
         this->declare_parameter("waypoints_x", std::vector<double>{});
         this->declare_parameter("waypoints_y", std::vector<double>{});
-        this->declare_parameter("speed_multiplier", 1.0);
-        
+        this->declare_parameter("speed_multiplier", 1.0);        
+
         speed_multiplier_ = this->get_parameter("speed_multiplier").as_double();
         if (speed_multiplier_ <= 0.0) {
             RCLCPP_WARN(this->get_logger(), "speed_multiplier must be > 0. Defaulting to 1.0.");
@@ -93,7 +132,30 @@ public:
             "/turtle1/speed_scale", 10,
             [this](const std_msgs::msg::Float64::SharedPtr msg) {
                 if (std::isfinite(msg->data)) {
-                    speed_scale_ = std::clamp(msg->data, 0.0, 2.0);}});    
+                    speed_scale_ = std::clamp(msg->data, 0.0, 2.0);}});
+           
+        avoid_offset_sub_ = this->create_subscription<std_msgs::msg::Float64>(
+            "/turtle1/avoid_offset", 10,
+            [this](const std_msgs::msg::Float64::SharedPtr msg) {
+                if (!std::isfinite(msg->data)) {
+                    return;
+                }
+                const double offset = std::clamp(msg->data, -3.0, 3.0);
+                avoid_offset_ = offset;
+
+                if (std::abs(offset) > 1e-3 && mode_ == DriverMode::AUTO && path_built_) {
+                    saved_pose_ = current_pose_;
+                    saved_step_index_ = step_index_;
+                    saved_step_elapsed_ = step_elapsed_;
+                    build_sidestep_path(offset);
+                    mode_ = DriverMode::AVOIDING;
+                    RCLCPP_INFO(this->get_logger(), "Head-on avoid | Sidestepping %.2f units right", offset);
+                } else if (std::abs(offset) <= 1e-3 && mode_ == DriverMode::AVOIDING) {
+                    build_recovery_path();
+                    mode_ = DriverMode::RECOVERING;
+                    RCLCPP_INFO(this->get_logger(), "Pull-over done | Returning to saved spot");
+                }
+            });
 
         RCLCPP_INFO(this->get_logger(), "Dynamic Trajectory Driver Started! Waiting for TurtleSim...");
     }
@@ -101,6 +163,8 @@ public:
 private:
     double speed_scale_{1.0};
     rclcpp::Subscription<std_msgs::msg::Float64>::SharedPtr speed_scale_sub_;
+    double avoid_offset_{0.0};
+    rclcpp::Subscription<std_msgs::msg::Float64>::SharedPtr avoid_offset_sub_;
     double speed_multiplier_ = 1.0;
 
     double normalize_angle(double angle) {
@@ -225,6 +289,58 @@ private:
         }
     }
 
+    void build_sidestep_path(double offset) {
+
+        recovery_path_.clear();
+        recovery_index_ = 0;
+        recovery_elapsed_ = 0.0;
+
+        const double linear_vel = 2.0 * speed_multiplier_;
+        const double angular_vel = 1.5 * speed_multiplier_;
+        const double tick = 0.016;
+
+        const double start_theta = current_pose_.theta;
+
+        auto clamped_goal = [&](double angle) {
+            return Point{
+                std::clamp(current_pose_.x + offset * std::cos(angle), 1.0, 10.0),
+                std::clamp(current_pose_.y + offset * std::sin(angle), 1.0, 10.0)
+            };
+        };
+
+        Point goal = clamped_goal(start_theta - M_PI_2);
+        if (std::hypot(goal.x - current_pose_.x, goal.y - current_pose_.y) < 0.5 * std::abs(offset)) {
+            goal = clamped_goal(start_theta + M_PI_2);
+        }
+
+        const double dx = goal.x - current_pose_.x;
+        const double dy = goal.y - current_pose_.y;
+        const double dist = std::hypot(dx, dy);
+        double heading = start_theta;
+
+        if (dist > 1e-3) {
+            const double move_angle = std::atan2(dy, dx);
+            const double turn1 = normalize_angle(move_angle - heading);
+            if (std::abs(turn1) > 1e-5) {
+                const int ticks = std::max(1, static_cast<int>(std::round(std::abs(turn1) / angular_vel / tick)));
+                const double dur = ticks * tick;
+                recovery_path_.push_back({PathStep::TURN, 0.0, turn1 / dur, dur, 0, 0, 0, 0, 0, 0});
+                heading = move_angle;
+            }
+
+            const int ticks_d = std::max(1, static_cast<int>(std::round(dist / linear_vel / tick)));
+            const double dur_d = ticks_d * tick;
+            recovery_path_.push_back({PathStep::DRIVE, dist / dur_d, 0.0, dur_d, 0, 0, 0, 0, 0, 0});
+        }
+
+        const double turn2 = normalize_angle(start_theta - heading);
+        if (std::abs(turn2) > 1e-5) {
+            const int ticks = std::max(1, static_cast<int>(std::round(std::abs(turn2) / angular_vel / tick)));
+            const double dur = ticks * tick;
+            recovery_path_.push_back({PathStep::TURN, 0.0, turn2 / dur, dur, 0, 0, 0, 0, 0, 0});
+        }
+    }
+
     double compute_synced_elapsed(size_t idx, const turtlesim::msg::Pose &pose) {
         const auto& step = path_[idx];
         if (step.type == PathStep::DRIVE) {
@@ -274,6 +390,25 @@ private:
 
         // If manual, completely yield the control loop
         if (mode_ == DriverMode::MANUAL) return;
+
+        if (mode_ == DriverMode::AVOIDING) {
+                if (recovery_index_ < recovery_path_.size() &&
+                    recovery_elapsed_ >= recovery_path_[recovery_index_].duration - 1e-6) {
+                    recovery_elapsed_ = 0.0;
+                    recovery_index_++;
+                }
+
+                if (recovery_index_ >= recovery_path_.size()) {
+                    publisher_->publish(geometry_msgs::msg::Twist());
+                } else {
+                    auto twist = geometry_msgs::msg::Twist();
+                    twist.linear.x = recovery_path_[recovery_index_].linear_x;
+                    twist.angular.z = recovery_path_[recovery_index_].angular_z;
+                    publisher_->publish(twist);
+                    recovery_elapsed_ += 0.016;
+                }
+                return;
+            }
 
         if (mode_ == DriverMode::RECOVERING) {
             if (recovery_index_ < recovery_path_.size() && 

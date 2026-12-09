@@ -86,55 +86,71 @@ source install/setup.bash
 # System Workflow
 
 ```text
-      +----------------+        +-----------+       +-----------+
-      | iRobot Create3 |        | Turtlesim1|       | Turtlesim2|
-      |     Driver     |        |  Driver   |       |  Driver   |
-      +----------------+        +-----------+       +-----------+                              
-              |                       |                  |
-              v                       v                  V
-       nav_msgs/Odometry        turtlesim1/Pose        turtlesim2/Pose
-              |                       |                  |
-              v                       v                  V
-       +--------------+      +------------------+       +------------------+ 
-       | Odom Adapter |      |Turtlesim1 Adapter|       |Turtlesim2 Adapter|
-       +--------------+      +------------------+       +------------------+
-              |                       |                         |
-           (x,y,v)                (x1,y1,v1)                (x2,y2,v2)
-              |                       |                         |
-              +------------+----------+-------------------------+
-                           |
-                           v
-                      /stl_input
-                    Float64MultiArray
-                           |
-                           v
-                +----------------------+ 
-                | Generic STL Monitor  |
-                |        (C++)         |   
-                +----------------------+   
-                           |
-                           v
-                     STLRom C++ API
-                           |
-                           v
-                   Robustness Results
-                           |
-                           v
-                   /stl_robustness
-                           |
-                           v
-                +----------------------+ 
-                |    Event Listener    |
-                |       (C++)          |
-                +----------------------+
-                           |
-                           v
-                +----------------------+ 
-                |    STL Plotter       |
-                |     (Python)         |
-                +----------------------+
 
-
+           +-----------+     +----------+     +-----------+
+           |  Driver   |     |  Manual  |     |  Driver   |
+  +------->| (turtle1) |<--->| Override |<--->| (turtle2) |<--------+
+  |        |  (C++)    |     |  (C++)   |     |   (C++)   |         |
+  |        +-----------+     +----------+     +-----------+         |
+  |            |      ^                        ^      |             |
+  |         cmd_vel   |                        |   cmd_vel          |
+  |         (Twist)  pose                    pose  (Twist)          |
+  ^            v      |                        |      v             ^
+  |        +----------------+           +----------------+          |
+  |        | turtlesim_node |           | turtlesim_node |          |
+  |        |   (turtle1)    |           |   (turtle2)    |          |
+  |        +----------------+           +----------------+          |
+  |                 |                             |                 |
+  |           /turtle1/pose                 /turtle2/pose           |
+  |                 v                             v                 |
+  |        +---------------+             +---------------+          |
+  |        |    Adapter    |             |    Adapter    |          |
+  |        |   (turtle1)   |             |   (turtle2)   |          |
+  |        |     (C++)     |             |     (C++)     |          |
+  |        +---------------+             +---------------+          |
+  |                 |                             |                 |
+  |        sig1:=(t1,x1,y1,v1)           sig2:=(t2,x2,y2,v2)        |
+  |                 |                             |                 |
+  |                 V                             V                 |
+  |                 +--------------+--------------+                 |
+  |                                |                                |
+  |                                v                                |
+  ^                           /stl_input                            ^
+  |                       (Float64MultiArray)                       |
+  |                                |                                |
+  |                                v                                |
+  |                    +-----------------------+                    |
+  |                    |  Generic STL Monitor  |                    |
+  |                    |         (C++)         |                    |
+  |                    +-----------------------+                    |
+  |                                |                                |
+  |                                v                                |
+  |                          (T, sig1, sig2)                        |
+  |                                |                                |
+  ^                                v                                ^
+  |                           STLRom API                            |
+  |                              (C++)                              |
+  |                                |                                |
+  |                                v                                |
+  |                        /stl_robustness                          |
+  |                                |                                |
+  |                                v                                |
+  |   +-------------+     +----------------+                        |
+  |   | STL Plotter |<----| Event Listener |                        |
+  |   |   (Python)  |     |      (C++)     |                        |
+  |   +-------------+     +----------------+                        |
+  |                                |                                |
+  ^                                v                                ^
+  |                         /stl_verdicts                           |
+  |                      (Float64MultiArray)                        |
+  |                                |                                |
+  |                                v                                |
+  |                    +----------------------+                     |
+  +---------<----------|   Safety Supervisor  |----------->---------+
+/turtle1/speed_scale   | (C++, /turtleN/pose) |  /turtle2/speed_scale                 
+/turtle1/avoid_offset  +----------------------+  /turtle2/avoid_offset                 
+                                                                    
+                           
 ```
 ## TurtleSim Directions
 #### Spawn the first turtle:

@@ -104,10 +104,10 @@ private:
             }
 
             if (state != last_states_[i]) {
-                // RCLCPP_INFO(
-                //     this->get_logger(),
-                //     "[%s] %s at t=%.3fs (est=%.4f)",
-                //     phi_names_[i].c_str(), state_to_str(state), t, est);
+                RCLCPP_INFO(
+                    this->get_logger(),
+                    "[%s] %s at t=%.3fs (est=%.4f)",
+                    phi_names_[i].c_str(), state_to_str(state), t, est);
                 last_states_[i] = state;
             }
 

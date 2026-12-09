@@ -1,0 +1,32 @@
+/**:
+  ros__parameters:
+    # Global Config
+    input_topics: 
+      turtle1:
+        topic: /turtle1/stl_input
+        signal_names: ["x1", "y1", "v1"]
+    
+      turtle2:
+        topic: /turtle2/stl_input
+        signal_names: ["x2", "y2", "v2"]
+      
+      turtle3:
+        topic: /turtle3/stl_input
+        signal_names: ["x3", "y3", "v3"]
+      
+      turtle4:
+        topic: /turtle4/stl_input
+        signal_names: ["x4", "y4", "v4"]
+      
+      turtle5:
+        topic: /turtle5/stl_input
+        signal_names: ["x5", "y5", "v5"]
+    
+
+      
+    metrics_topic: "/stl_metrics" 
+    
+    # STL Formulas
+    phi_names: ["safe_1_2", "safe_1_3", "safe_1_4", "safe_1_5", "safe_2_3", "safe_2_4", "safe_2_5", "safe_3_4", "safe_3_5", "safe_4_5"]
+   
+    phi_lookaheads: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]

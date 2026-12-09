@@ -32,7 +32,7 @@ def generate_launch_description():
             ExecuteProcess(
                 cmd=[
                     'ros2', 'service', 'call', '/spawn', 'turtlesim/srv/Spawn',
-                    "{x: 8.0, y: 8.0, theta: 0.0, name: 'turtle2'}"
+                    "{x: 5.5, y: 5.5, theta: 0.0, name: 'turtle2'}"
                 ],
                 output='screen',
             )
@@ -45,7 +45,7 @@ def generate_launch_description():
             ExecuteProcess(
                 cmd=[
                     'ros2', 'service', 'call', '/spawn', 'turtlesim/srv/Spawn',
-                    "{x: 1.0, y: 10.0, theta: 0.0, name: 'turtle3'}"
+                    "{x: 5.5, y: 5.5, theta: 0.0, name: 'turtle3'}"
                 ],
                 output='screen',
             )
@@ -53,61 +53,97 @@ def generate_launch_description():
     
     )
 
-    # 3. Odom Drivers (two different speed multipliers)
+    # # 3. Odom Drivers (two different speed multipliers)
+    # driver_turtle1 = Node(
+    #     package='driver',
+    #     executable='odom_driver',
+    #     name='odom_driver_turtle1',
+    #     parameters=[
+    #         waypoints_Msquare_CCW_yaml,
+    #         {'speed_multiplier': 1.5},
+    #     ],
+    #     output='screen',
+    # )
+
+    # driver_turtle2 = Node(
+    #     package='driver',
+    #     executable='odom_driver',
+    #     name='odom_driver_turtle2',
+    #     parameters=[
+    #         waypoints_Msquare_CCW_yaml,
+    #         {'speed_multiplier': 1.0},
+    #     ],
+    #     remappings=[
+    #         ('/turtle1/pose', '/turtle2/pose'),
+    #         ('/turtle1/cmd_vel', '/turtle2/cmd_vel'),
+    #         ('/turtle1/speed_scale', '/turtle2/speed_scale'),
+    #         ('/turtle1/avoid_offset', f'/turtle2/avoid_offset'),
+    #     ],
+    #     output='screen',
+    # )
+
+    # driver_turtle3 = Node(
+    #     package='driver',
+    #     executable='odom_driver',
+    #     name='odom_driver_turtle3',
+    #     parameters=[
+    #         waypoints_Msquare_CW_yaml,
+    #         {'speed_multiplier': 1.5},
+    #     ],
+    #     remappings=[
+    #         ('/turtle1/pose', '/turtle3/pose'),
+    #         ('/turtle1/cmd_vel', '/turtle3/cmd_vel'),
+    #         ('/turtle1/speed_scale', '/turtle3/speed_scale'),
+    #         ('/turtle1/avoid_offset', f'/turtle3/avoid_offset'),
+    #     ],
+    #     output='screen',
+    # )
+
+    # 3. Point Driver
     driver_turtle1 = Node(
         package='driver',
-        executable='odom_driver',
-        name='odom_driver_turtle1',
+        executable='point_driver',
+        name='point_driver_turtle1',
         parameters=[
             waypoints_Msquare_CCW_yaml,
-            {'speed_multiplier': 2.0},
+            {'max_speed': 8.0},
         ],
         output='screen',
     )
 
     driver_turtle2 = Node(
         package='driver',
-        executable='odom_driver',
-        name='odom_driver_turtle2',
+        executable='point_driver',
+        name='point_driver_turtle2',
         parameters=[
-            waypoints_Ssquare_CW_yaml,
-            {'speed_multiplier': 1.5},
+            waypoints_Msquare_CCW_yaml,
+            {'max_speed': 6.0},
         ],
         remappings=[
             ('/turtle1/pose', '/turtle2/pose'),
             ('/turtle1/cmd_vel', '/turtle2/cmd_vel'),
             ('/turtle1/speed_scale', '/turtle2/speed_scale'),
+            ('/turtle1/avoid_offset', f'/turtle2/avoid_offset'),
         ],
         output='screen',
     )
 
     driver_turtle3 = Node(
         package='driver',
-        executable='odom_driver',
-        name='odom_driver_turtle3',
+        executable='point_driver',
+        name='point_driver_turtle3',
         parameters=[
-            waypoints_track_CCW_yaml,
-            {'speed_multiplier': 2.5},
+            waypoints_Msquare_CCW_yaml,
+            {'max_speed': 4.0},
         ],
         remappings=[
             ('/turtle1/pose', '/turtle3/pose'),
             ('/turtle1/cmd_vel', '/turtle3/cmd_vel'),
             ('/turtle1/speed_scale', '/turtle3/speed_scale'),
+            ('/turtle1/avoid_offset', f'/turtle3/avoid_offset'),
         ],
         output='screen',
     )
-
-    # # 3. Point Driver
-    # driver_turtle1 = Node(
-    #     package='driver',
-    #     executable='point_driver',
-    #     name='point_driver_turtle1',
-    #     parameters=[
-    #         waypoints_yaml,
-    #         {'max_speed': 8.0},
-    #     ],
-    #     output='screen',
-    # )
 
     # 4. Turtlesim Adapters (bridging each turtle to its own STL input topic)
     adapter_turtle1 = Node(

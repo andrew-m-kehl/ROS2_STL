@@ -9,7 +9,10 @@ def generate_launch_description():
     eval_dir = get_package_share_directory('ros2_stl_eval')
     driver_dir = get_package_share_directory('driver')
 
-    waypoints_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints.yaml')
+    waypoints_Msquare_CCW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Msquare_CCW.yaml')
+    waypoints_Msquare_CW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Msquare_CW.yaml')
+    waypoints_Ssquare_CCW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Ssquare_CCW.yaml')
+    waypoints_Ssquare_CW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Ssquare_CW.yaml')
     formulas_yaml = os.path.join(eval_dir, 'formulas', '2t_formulas.yaml')
     formulas_stl = os.path.join(eval_dir, 'formulas', '2t_formulas.stl')  
 
@@ -41,8 +44,8 @@ def generate_launch_description():
         executable='odom_driver',
         name='odom_driver_turtle1',
         parameters=[
-            waypoints_yaml,
-            {'speed_multiplier': 2.0},
+            waypoints_Msquare_CCW_yaml,
+            {'speed_multiplier': 1.5},
         ],
         output='screen',
     )
@@ -52,13 +55,14 @@ def generate_launch_description():
         executable='odom_driver',
         name='odom_driver_turtle2',
         parameters=[
-            waypoints_yaml,
-            {'speed_multiplier': 2.5},
+            waypoints_Msquare_CW_yaml,
+            {'speed_multiplier': 2.0},
         ],
         remappings=[
             ('/turtle1/pose', '/turtle2/pose'),
             ('/turtle1/cmd_vel', '/turtle2/cmd_vel'),
             ('/turtle1/speed_scale', '/turtle2/speed_scale'),
+            ('/turtle1/avoid_offset', f'/turtle2/avoid_offset'),
         ],
         output='screen',
     )
@@ -117,7 +121,7 @@ def generate_launch_description():
         parameters=[{
             'metrics_topic': '/stl_metrics',
             'verdicts_topic': '/stl_verdicts',
-            'phi_names': ['safe_1_2','safe_2_1'],
+            'phi_names': ['safe_1_2'],
         }],
         output='screen',
     )
@@ -143,9 +147,9 @@ def generate_launch_description():
         name='safety_supervisor',
         parameters=[{
             'verdicts_topic': '/stl_verdicts',
-            'phi_names': ['safe_1_2','safe_2_1'],
-            'yield_scale': 0.1,
-            'cooldown_sec': 12.0,
+            'phi_names': ['safe_1_2'],
+            'yield_scale': 0.01,
+            'cooldown_sec': 3.0,
         }],
         output='screen',
     )

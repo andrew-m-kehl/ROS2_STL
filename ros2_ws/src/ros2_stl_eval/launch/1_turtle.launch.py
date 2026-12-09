@@ -7,7 +7,7 @@ def generate_launch_description():
     eval_dir = get_package_share_directory('ros2_stl_eval')
     driver_dir = get_package_share_directory('driver')
 
-    waypoints_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints.yaml')
+    waypoints_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Msquare_CCW.yaml')
     formulas_yaml = os.path.join(eval_dir, 'formulas', '1t_formulas.yaml')
     formulas_stl = os.path.join(eval_dir, 'formulas', '1t_formulas.stl')
     

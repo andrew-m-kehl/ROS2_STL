@@ -61,15 +61,17 @@ ros2 run ros2_stl_eval generic_stl_monitor --ros-args --params-file src/ros2_stl
 #include <string>
 #include <vector>
 
+
 class GenericSTLMonitor : public rclcpp::Node
 {
 public:
+    // I. Constructor 
     GenericSTLMonitor()
         : Node(
             "stl_monitor_node",
             rclcpp::NodeOptions().automatically_declare_parameters_from_overrides(true))
     {
-        // 1. Declare or fetch ROS parameters
+        // 1. Declare or fetch ROS parameters.
         metrics_topic_ = get_or_declare<std::string>("metrics_topic", "/stl_metrics");
         formula_file_ = get_or_declare<std::string>("formula_file", "");
         formula_string_ = get_or_declare<std::string>("formula_string", "");
@@ -78,37 +80,30 @@ public:
         publish_rate_ = get_or_declare<double>("publish_rate", 0.0);
         bench_log_interval_ = get_or_declare<int>("bench_log_interval", 0);
 
-        // 2. Validate parameters
+        // 2. Validate parameters.
         if (formula_file_.empty() && formula_string_.empty()) {
-            throw std::runtime_error("Either 'formula_file' or 'formula_string' must be provided.");
-        }
+            throw std::runtime_error("Either 'formula_file' or 'formula_string' must be provided.");}
 
         if (phi_names_.empty()) {
-            throw std::runtime_error("Parameter 'phi_names' cannot be empty.");
-        }
+            throw std::runtime_error("Parameter 'phi_names' cannot be empty.");}
 
         if (phi_names_.size() != phi_lookaheads_.size()) {
-            throw std::runtime_error("phi_names and phi_lookaheads must have the same length.");
-        }
+            throw std::runtime_error("phi_names and phi_lookaheads must have the same length.");}
 
         if (publish_rate_ < 0.0) {
-            throw std::runtime_error("publish_rate cannot be negative.");
-        }
+            throw std::runtime_error("publish_rate cannot be negative.");}
 
         if (bench_log_interval_ < 0) {
-            throw std::runtime_error("bench_log_interval cannot be negative.");
-        }
+            throw std::runtime_error("bench_log_interval cannot be negative.");}
 
         for (double lookahead : phi_lookaheads_) {
             if (!std::isfinite(lookahead) || lookahead < 0.0) {
-                throw std::runtime_error("All phi_lookaheads must be finite and non-negative.");
-            }
-        }
+                throw std::runtime_error("All phi_lookaheads must be finite and non-negative.");}}
 
         max_lookahead_ = *std::max_element(
             phi_lookaheads_.begin(), phi_lookaheads_.end());
 
-        // 3. Initialize STLRom
+        // 3. Initialize STLRom.
         if (!formula_string_.empty()) {
             if (!formula_file_.empty()) {
                 RCLCPP_WARN(this->get_logger(),
@@ -127,10 +122,10 @@ public:
             RCLCPP_INFO(this->get_logger(), "Successfully loaded STL formula file.");
         }
 
-        // 4. Create publisher and subscriber
+        // 4.1 Create publisher and subscriber.
         metrics_pub_ = this->create_publisher<std_msgs::msg::Float64MultiArray>(metrics_topic_, 10);
         
-        // Discover all nested entries under "input_topics.<name>.*"
+        // 4.2 Queries all nested entries under "input_topics.<name>.signal_names".
         const auto listed = this->list_parameters({"input_topics"}, 3);
         std::set<std::string> source_names;
         const std::string prefix = "input_topics.";
@@ -148,7 +143,7 @@ public:
             throw std::runtime_error("No sources found under 'input_topics' parameter.");
         }
 
-        // Build subscribers and flatten signal_names_ for logging
+        // 4.3 Build subscribers, stores <name> into a string (which automatically sorts sources alphabetically, e.g., turtle1, turtle2, turtle3) and flattens all signal names into signal_names_ for logging.
         signal_names_.clear();
         for (const auto &name : source_names) {
             InputSource src;
@@ -189,6 +184,7 @@ public:
         RCLCPP_INFO(this->get_logger(), "*----------------------------------------*");
     }
 
+    // II. Destructor
     ~GenericSTLMonitor() override
     {
         print_final_statistics();
@@ -203,7 +199,7 @@ private:
         }
         return this->get_parameter(name).get_value<T>();
     }
-    // Configuration
+    // III. Member State
     struct InputSource {
         std::string name;
         std::string topic;
@@ -253,17 +249,14 @@ private:
 
     std::deque<double> latency_history_;
 
-    // Input callback
-    void source_callback(size_t source_idx, const std_msgs::msg::Float64MultiArray::SharedPtr msg)
-        // TODO this is run when one input topic publishes
-        // fetch the signal names this topic provides
-        // add time and samples to the stl_data for these signals 
-        
+    // IV. Execution Loop; When one input topic publishes: Fetches signal names and adds time and samples to the STL data for these signals.
+    void source_callback(size_t source_idx, const std_msgs::msg::Float64MultiArray::SharedPtr msg)       
     {
         const auto callback_start = std::chrono::steady_clock::now();
         auto &src = sources_[source_idx];
 
-        // 1. Validate this source's message: [local_t, sig_0, sig_1, ...]
+        /* 1. Validate this source's message: [local_t, sig_0, sig_1, ...]
+        Verifies that msg->data.size() equals src.signal_names.size() + 1 and that every number is finite; otherwise increments rejected_count_ and drops the packet. */
         const size_t expected_size = src.signal_names.size() + 1;
         if (msg->data.size() != expected_size) {
             rejected_count_++;
@@ -280,18 +273,18 @@ private:
             }
         }
 
-        // 2. Cache latest signal values (skipping index 0, the local timestamp)
+        // 2. Cache latest signal values (skipping index 0, the local timestamp).
         std::copy(msg->data.begin() + 1, msg->data.end(), src.latest_values.begin());
         src.received = true;
 
-        // 3. Gate until every source has sent at least one sample
+        // 3. Loops over every source until every source has sent at least one valid sample.
         for (const auto &s : sources_) {
             if (!s.received) {
                 return;
             }
         }
 
-        // 4. Use monitor's own clock for a strictly increasing merged timestamp
+        // 4. Use monitor's clock for a strictly increasing merged timestamp so STLrom does not receive timestamps that are duplicate or out-of-order.
         const double timestamp = this->get_clock()->now().seconds();
         if (received_first_sample_ && timestamp <= last_timestamp_) {
             rejected_count_++;
@@ -316,7 +309,7 @@ private:
             sample.insert(sample.end(), s.latest_values.begin(), s.latest_values.end());
         }
 
-        // 6. Feed merged sample to STLRom (keep the rest of your existing callback below)
+        // 6. Feed merged sample to STLRom.
         try {
             stl_driver_.add_sample(sample);
         }
@@ -325,7 +318,7 @@ private:
             return;
         }
 
-        // Warmup
+        // 7. Lookahead Warmup.
         const double elapsed_time = timestamp - first_timestamp_;
         if (elapsed_time < max_lookahead_) {
             if (sample_count_ == 1 || sample_count_ % 100 == 0) {
@@ -334,7 +327,7 @@ private:
             return;
         }
 
-        // Optional publication-rate limiting
+        // Publication-rate limiting
         const auto now = std::chrono::steady_clock::now();
 
         if (publish_rate_ > 0.0 && published_count_ > 0) {
@@ -347,11 +340,10 @@ private:
             }
         }
 
-        // Evaluate all formulas
+        // 8. Evaluate all formulas
         std_msgs::msg::Float64MultiArray output;
         output.data.reserve(2 + phi_names_.size() * 3);
-        output.layout.dim.reserve(phi_names_.size());
-
+        output.layout.dim.reserve(phi_names_.size()); 
         for (const auto &name : phi_names_) {
             std_msgs::msg::MultiArrayDimension dim;
             dim.label = name;
@@ -375,6 +367,8 @@ private:
             // evaluation time = 8 seconds
 
             const double evaluation_time = timestamp - lookahead;
+            
+            // Query STL driver for each formula, appending estimate, lower and upper to output data.
             try {
                 const std::vector<double> robustness =
                     stl_driver_.get_online_rob(
@@ -403,16 +397,9 @@ private:
 
                 // Determine verdict.
                 std::string verdict;
-
-                if (lower_bound > 0.0) {
-                    verdict = "SATISFIED";
-                }
-                else if (upper_bound < 0.0) {
-                    verdict = "VIOLATED";
-                }
-                else {
-                    verdict = "UNCERTAIN";
-                }
+                if (lower_bound > 0.0) {verdict = "SATISFIED";}
+                else if (upper_bound < 0.0) {verdict = "VIOLATED";}
+                else {verdict = "UNCERTAIN";}
                 verdicts.push_back(verdict);
             }
             catch (const std::exception &e) {
@@ -421,20 +408,20 @@ private:
             }
         }
 
-        // Calculate callback latency
+        // 9. Calculate and publish callback latency.
         const auto callback_end = std::chrono::steady_clock::now();
         const double latency_ms = std::chrono::duration<double, std::milli>(callback_end - callback_start).count();
         output.data.push_back(latency_ms);
 
-        // Publish metrics
+        // 10. Publish metrics
         metrics_pub_->publish(output);
         published_count_++;
         last_publish_time_ = std::chrono::steady_clock::now();
 
-        // Update benchmark statistics
+        // 11. Update benchmark statistics
         update_latency_statistics(latency_ms);
 
-        // Periodic benchmark logging
+        // 12. Periodic benchmark logging
         if (bench_log_interval_ > 0 && published_count_ % static_cast<size_t>(bench_log_interval_) == 0) {
             print_benchmark(timestamp, sample, verdicts, output);
         }
