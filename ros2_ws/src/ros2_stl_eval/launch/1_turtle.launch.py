@@ -7,7 +7,7 @@ def generate_launch_description():
     eval_dir = get_package_share_directory('ros2_stl_eval')
     driver_dir = get_package_share_directory('driver')
 
-    waypoints_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Msquare_CCW.yaml')
+    waypoints_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_grid_CW.yaml')
     formulas_yaml = os.path.join(eval_dir, 'formulas', '1t_formulas.yaml')
     formulas_stl = os.path.join(eval_dir, 'formulas', '1t_formulas.stl')
     
@@ -19,17 +19,32 @@ def generate_launch_description():
         output='screen',
         ),
 
+        # Node(
+        # package='driver',
+        # executable='turtle_driver',
+        # name='turtle_driver_turtle1',
+        # output='screen',
+        # ),
+        
         Node(
         package='driver',
         executable='odom_driver',
         name='odom_driver_turtle1',
         parameters=[
             waypoints_yaml,
-            {'speed_multiplier': 1.0},
+            {'speed_multiplier': 2.0},
         ],
         output='screen',
         ),
-
+        
+        Node(
+            package='driver', 
+            executable='manual_driver',
+            name='manual_driver',
+            output='screen',
+            prefix=['gnome-terminal -- '] 
+        ),
+        
         Node(
         package='ros2_stl_eval',
         executable='turtlesim_adapter',
@@ -55,7 +70,7 @@ def generate_launch_description():
             parameters=[{
                 'metrics_topic': '/stl_metrics',
                 'verdicts_topic': '/stl_verdicts',
-                'phi_names': ['in_bounds', 'is_moving', 'is_fast_enough'],
+                'phi_names': ['in_bounds', 'is_moving', 'is_fast_enough', 'all_nodes'],
             }],
             output='screen'
         ),
@@ -65,7 +80,7 @@ def generate_launch_description():
             executable='stl_plotter',
             name='stl_plotter',
             parameters=[{'metrics_topic': '/stl_verdicts',
-                         'phi_names': ['in_bounds', 'is_moving', 'is_fast_enough'],
+                         'phi_names': ['in_bounds', 'is_moving', 'is_fast_enough', 'all_nodes'],
             }],
             remappings=[('/stl_metrics', '/stl_verdicts')],
             output='screen'

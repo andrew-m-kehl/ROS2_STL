@@ -9,8 +9,8 @@ def generate_launch_description():
     eval_dir = get_package_share_directory('ros2_stl_eval')
     driver_dir = get_package_share_directory('driver')
 
-    waypoints_Msquare_CCW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Msquare_CCW.yaml')
-    waypoints_Msquare_CW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Msquare_CW.yaml')
+    waypoints_Bsquare_CCW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Bsquare_CCW.yaml')
+    waypoints_Bsquare_CW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Bsquare_CW.yaml')
     waypoints_Ssquare_CCW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Ssquare_CCW.yaml')
     waypoints_Ssquare_CW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Ssquare_CW.yaml')
     waypoints_track_CCW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_track_CCW.yaml')
@@ -87,7 +87,7 @@ def generate_launch_description():
         executable='odom_driver',
         name='odom_driver_turtle1',
         parameters=[
-            waypoints_Msquare_CCW_yaml,
+            waypoints_Bsquare_CCW_yaml,
             {'speed_multiplier': 1.0},
         ],
         output='screen',
@@ -98,7 +98,7 @@ def generate_launch_description():
         executable='odom_driver',
         name='odom_driver_turtle2',
         parameters=[
-            waypoints_Msquare_CW_yaml,
+            waypoints_Bsquare_CW_yaml,
             {'speed_multiplier': .75},
         ],
         remappings=[
@@ -167,7 +167,7 @@ def generate_launch_description():
     #     executable='point_driver',
     #     name='point_driver_turtle1',
     #     parameters=[
-    #         waypoints_Msquare_CCW_yaml,
+    #         waypoints_Bsquare_CCW_yaml,
     #         {'max_speed': 8.0},
     #     ],
     #     output='screen',
@@ -178,7 +178,7 @@ def generate_launch_description():
     #     executable='point_driver',
     #     name='point_driver_turtle2',
     #     parameters=[
-    #         waypoints_Msquare_CW_yaml,
+    #         waypoints_Bsquare_CW_yaml,
     #         {'max_speed': 6.0},
     #     ],
     #     remappings=[

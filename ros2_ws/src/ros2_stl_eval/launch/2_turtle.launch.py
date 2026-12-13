@@ -9,8 +9,8 @@ def generate_launch_description():
     eval_dir = get_package_share_directory('ros2_stl_eval')
     driver_dir = get_package_share_directory('driver')
 
-    waypoints_Msquare_CCW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Msquare_CCW.yaml')
-    waypoints_Msquare_CW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Msquare_CW.yaml')
+    waypoints_Bsquare_CCW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Bsquare_CCW.yaml')
+    waypoints_Bsquare_CW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Bsquare_CW.yaml')
     waypoints_Ssquare_CCW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Ssquare_CCW.yaml')
     waypoints_Ssquare_CW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Ssquare_CW.yaml')
     formulas_yaml = os.path.join(eval_dir, 'formulas', '2t_formulas.yaml')
@@ -26,12 +26,12 @@ def generate_launch_description():
 
     # 2. Spawn turtle2 after 1 second so turtlesim's /spawn service is ready
     spawn_turtle2 = TimerAction(
-        period=3.0,
+        period=6.0,
         actions=[
             ExecuteProcess(
                 cmd=[
                     'ros2', 'service', 'call', '/spawn', 'turtlesim/srv/Spawn',
-                    "{x: 8.0, y: 8.0, theta: 0.0, name: 'turtle2'}"
+                    "{x: 5.0, y: 5.0, theta: 0.0, name: 'turtle2'}"
                 ],
                 output='screen',
             )
@@ -44,7 +44,7 @@ def generate_launch_description():
         executable='odom_driver',
         name='odom_driver_turtle1',
         parameters=[
-            waypoints_Msquare_CCW_yaml,
+            waypoints_Bsquare_CW_yaml,
             {'speed_multiplier': 1.5},
         ],
         output='screen',
@@ -55,8 +55,8 @@ def generate_launch_description():
         executable='odom_driver',
         name='odom_driver_turtle2',
         parameters=[
-            waypoints_Msquare_CW_yaml,
-            {'speed_multiplier': 2.0},
+            waypoints_Bsquare_CW_yaml,
+            {'speed_multiplier': 2.5},
         ],
         remappings=[
             ('/turtle1/pose', '/turtle2/pose'),

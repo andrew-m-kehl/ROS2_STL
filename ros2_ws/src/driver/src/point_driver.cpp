@@ -22,6 +22,7 @@ Outputs:
 To launch:
 ros2 run driver point_driver --ros-args -p waypoints_x:="[2.0, 8.0, 8.0, 2.0]" 
                                         -p waypoints_y:="[2.0, 2.0, 8.0, 8.0]"
+                                        -p max_speed:= 4.0
 
 To launch (turtle2, counter-rotating):
 ros2 run driver point_driver --ros-args \
@@ -32,6 +33,7 @@ ros2 run driver point_driver --ros-args \
   -r /turtle1/avoid_offset:=/turtle2/avoid_offset \
   -p waypoints_x:="[2.0, 2.0, 8.0, 8.0]" \
   -p waypoints_y:="[2.0, 8.0, 8.0, 2.0]"
+  -p max_speed:= 6.0
 
 */
 

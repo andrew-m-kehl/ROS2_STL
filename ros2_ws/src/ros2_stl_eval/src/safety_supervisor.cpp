@@ -1,8 +1,6 @@
 /*
 Safety Supervisor (safety_supervisor):
-Monitors pairwise STL verdicts matching safe_<i>_<j> and coordinates collision
-avoidance across turtles. Latches each pair until satisfied (state >= 0.5) and
-releases holds on a 10 Hz timer.
+Monitors pairwise STL verdicts matching safe_<i>_<j> and coordinates collision avoidance across turtles. Latches each pair until satisfied (state >= 0.5) and releases holds on a 10 Hz timer.
 
 Modes:
     Head-on      - Triggered when both turtles face each other (heading_dot < -0.85,
@@ -62,10 +60,12 @@ ros2 run ros2_stl_eval safety_supervisor --ros-args \
 class SafetySupervisor : public rclcpp::Node
 {
 public:
+    //I. Constructor
     SafetySupervisor()
         : Node("safety_supervisor"),
           pair_pattern_(R"(^safe_(\d+)_(\d+)$)")
-    {
+    {   
+        // 1. Declare Parameters.
         verdicts_topic_ = this->declare_parameter<std::string>("verdicts_topic", "/stl_verdicts");
         phi_names_ = this->declare_parameter<std::vector<std::string>>(
             "phi_names", std::vector<std::string>{"safe_1_2"});
@@ -75,7 +75,7 @@ public:
         pause_sec_ = this->declare_parameter<double>("pause_sec", 1.5);
         pullover_sec_ = this->declare_parameter<double>("pullover_sec", 3.5);
         
-        // Pre-register publishers for any pairs declared in phi_names
+        // 2. Pre-register publishers for any pairs declared in phi_names.
         for (const auto &name : phi_names_) {
             std::smatch match;
             if (std::regex_match(name, match, pair_pattern_)) {
@@ -85,27 +85,30 @@ public:
                 ensure_turtle(j);
             }
         }
-
+        // 3. Verdicts subscription: Listen for /stl_verdicts and route incoming arrays to vericts_callback(). 
         verdicts_sub_ = this->create_subscription<std_msgs::msg::Float64MultiArray>(
             verdicts_topic_, 10,
             std::bind(&SafetySupervisor::verdicts_callback, this, std::placeholders::_1));
 
-        // 10 Hz timer to release cooldowns smoothly
+        // 4. 10 Hz timer to release cooldowns smoothly
         cooldown_timer_ = this->create_wall_timer(
             std::chrono::milliseconds(100),
             std::bind(&SafetySupervisor::cooldown_callback, this));
-
+        
+        // 5. User message that Safety Supervisor is listening.
         RCLCPP_INFO(this->get_logger(),
             "Safety Supervisor listening on %s (yield_scale=%.2f, cooldown=%.1fs)",
             verdicts_topic_.c_str(), yield_scale_, cooldown_sec_);
     }
 
 private:
+    // II. Data Structure and Dynamic Registration.
     struct TurtleState {
+        // 1. Publishers and Subscribers.
         rclcpp::Publisher<std_msgs::msg::Float64>::SharedPtr pub;
         rclcpp::Publisher<std_msgs::msg::Float64>::SharedPtr avoid_pub;
         rclcpp::Subscription<turtlesim::msg::Pose>::SharedPtr pose_sub;
-        turtlesim::msg::Pose pose;
+        turtlesim::msg::Pose pose; 
         bool has_pose{false};
         double current_scale{1.0};
         double last_violation_time{-1e9};
@@ -113,19 +116,27 @@ private:
         double last_avoid_time{-1e9};
         double scale_hold_sec{2.0};
         double avoid_hold_sec{3.5};
-    };  
+    };
+    // PairLatch and PairYielder map each formula to a turtle_id and is_head_on so active encounters do not flip roles.  
     struct PairLatch {
         int turtle_id;
         bool is_head_on;
     };
 
     std::unordered_map<std::string, PairLatch> pair_yielder_;
-
+    // III. Helper Functions 
+    // Returns current ROS clock timestamp in seconds.  
     double now_sec() const
     {
         return this->get_clock()->now().seconds();
     }
 
+    /* ensure_turtle initiates a TurtleState entry if an ID hasn't been seen yet creating: 
+        turtle{N}/speed_scale, 
+        turtle{N}/avoid_offset
+        turtle{N}/pose
+    */
+    
     void ensure_turtle(int turtle_id)
     {
         if (turtles_.find(turtle_id) != turtles_.end()) {
@@ -151,7 +162,7 @@ private:
             turtle_id, scale_topic.c_str(), pose_topic.c_str());
     }
 
-    //Determine if both turtles are heading towards eachother
+    // is_head_on determine if both turtles are heading towards eachother.
     bool is_head_on(int i, int j) const
     {
         const auto &ti = turtles_.at(i);
@@ -170,10 +181,11 @@ private:
         const double heading_dot =
             std::cos(ti.pose.theta) * std::cos(tj.pose.theta) +
             std::sin(ti.pose.theta) * std::sin(tj.pose.theta);
-
+        // -0.85 = 32 degrees
         return (i_behind > 0.0 && j_behind > 0.0 && heading_dot < -0.85);
     }
 
+    // pick_yielding_turtle decides which turtle yields in a non-head-on encounter (tail chases and corner crossings).
     int pick_yielding_turtle(int i, int j) const
     {
         const auto &ti = turtles_.at(i);
@@ -192,17 +204,21 @@ private:
         const double ux = dx / dist;
         const double uy = dy / dist;
 
-        // How directly each turtle is aimed at the other: +1 = straight at them, 0 = broadside
+        /* How directly each turtle is aimed at the other: 
+            +1 = straight at them, 
+             0 = broadside, 
+            -1 = moving away*/
         const double aim_i = std::cos(ti.pose.theta) * ux + std::sin(ti.pose.theta) * uy;
         const double aim_j = std::cos(tj.pose.theta) * (-ux) + std::sin(tj.pose.theta) * (-uy);
 
-        // Deadband prevents sign-flipping at corners
+        // Turtle with higher aim score yields.
         if (std::abs(aim_i - aim_j) > 0.2) {
             return (aim_i > aim_j) ? i : j;
         }
         return std::max(i, j);
     }
     
+    // 
     void set_scale(int turtle_id, double scale, const std::string &reason)
     {
         auto &st = turtles_.at(turtle_id);
@@ -231,6 +247,7 @@ private:
             turtle_id, offset, reason.c_str());
     }
 
+    // Resets speed_scale and acoid_offset once hold time is complete.
     void cooldown_callback()
     {
         const double now = now_sec();
@@ -244,6 +261,8 @@ private:
         }
     }
     
+    /* IV. Core Decision loop
+    Processes every incoming /stl_verdicts vector [t, state_0, state_1, ...] */
     void verdicts_callback(const std_msgs::msg::Float64MultiArray::SharedPtr msg)
     {
         if (msg->data.empty()) {
@@ -285,6 +304,7 @@ private:
                 auto it = pair_yielder_.find(key);
                 if (it != pair_yielder_.end()) {
                     if (!it->second.is_head_on) {
+                        
                         if (is_head_on(i, j) &&
                             turtles_.at(i).current_offset == 0.0 &&
                             turtles_.at(j).current_offset == 0.0) {
@@ -302,7 +322,7 @@ private:
                         continue;
                     }
                 }
-
+                // If is_head_on is True, commands min(i,j) to pause and max(i,j) to pull over. 
                 if (is_head_on(i, j) && 
                     turtles_.at(i).current_offset == 0.0 &&
                     turtles_.at(j).current_offset == 0.0) {
@@ -319,7 +339,9 @@ private:
                         tm.avoid_hold_sec = pullover_sec_;
                         tm.last_avoid_time = now;
                         set_avoid_offset(mover, avoid_offset_, key + " VIOLATED (head-on pull-over)");
-                } else if (turtles_.at(i).current_offset == 0.0 &&
+                } 
+                //If not head on, picks yielding turtle and throttles to yield_scale. 
+                else if (turtles_.at(i).current_offset == 0.0 &&
                            turtles_.at(j).current_offset == 0.0) {
                     const int yielding_id = pick_yielding_turtle(i, j);
                     pair_yielder_[key] = {yielding_id, false};

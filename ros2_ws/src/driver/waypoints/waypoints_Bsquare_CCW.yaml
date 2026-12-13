@@ -4,5 +4,5 @@
     speed_multiplier: 1.0
 
     # Square 
-    waypoints_x: [1.5, 9.5, 9.5, 1.5]
-    waypoints_y: [1.5, 1.5, 9.5, 9.5]
+    waypoints_x: [1.0, 10.0, 10.0, 1.0]
+    waypoints_y: [1.0, 1.0, 10.0, 10.0]

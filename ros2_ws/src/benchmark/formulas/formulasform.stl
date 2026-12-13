@@ -1,0 +1,59 @@
+# Signals
+signal x, y, velocity, theta
+
+# Atomic predicates 
+in_bounds    := x[t] > 1.0 and x[t] < 10.0 and y[t] > 1.0 and y[t] < 10.0
+is_moving    := velocity[t] > 0.01
+
+# Parameters (The code will override these defaults)
+# Only one window size can be overwritten by the generic_monitor -> the other values need to be manually added
+param W=10.0, W2=5.0, W3=3.0, W4=2.0
+
+# Formulas using the Variables
+phi           := alw_[0, W] in_bounds
+phi_safe_move := alw_[0, W] (is_moving and in_bounds)
+phi_n2        := alw_[0, W] (ev_[0, W2] in_bounds)
+phi_n3        := alw_[0, W] (ev_[0, W2] (alw_[0, W3] in_bounds))
+phi_n4        := alw_[0, W] (ev_[0, W2] (alw_[0, W3] (ev_[0, W4] in_bounds)))
+
+# depth 5 - high predicate count stress test
+phi_stress := alw_[0, W] (ev_[0, 16] (alw_[0, 8] (ev_[0, 4] (in_bounds and is_moving))))
+
+# depth 10 - High Complexity Stress Test
+# Total Horizon: Exactly W (window_s)
+phi_n10 := alw_[0,W](ev_[0,1](alw_[0,1](ev_[0,1](alw_[0,1](ev_[0,1](alw_[0,1](ev_[0,1](alw_[0,1](ev_[0,1](in_bounds))))))))))
+
+# ------------ Square test ------------------------
+# Corner 1: Starting Position (approx 5.5, 5.5)
+param c1x_min=5.0
+param c1x_max=6.0
+param c1y_min=5.0
+param c1y_max=6.0
+
+# Corner 2: Bottom-Right (approx 8.5, 5.5)
+param c2x_min=8.0
+param c2x_max=9.0
+param c2y_min=5.0
+param c2y_max=6.0
+
+# Corner 3: Top-Right (approx 8.5, 8.5)
+param c3x_min=8.0
+param c3x_max=9.0
+param c3y_min=8.0
+param c3y_max=9.0
+
+# Corner 4: Top-Left (approx 5.5, 8.5)
+param c4x_min=5.0
+param c4x_max=6.0
+param c4y_min=8.0
+param c4y_max=9.0
+
+# Atomic Predicates (Grouped for stability)
+at_c1 := (x[t] > c1x_min) and (x[t] < c1x_max) and (y[t] > c1y_min) and (y[t] < c1y_max)
+at_c2 := (x[t] > c2x_min) and (x[t] < c2x_max) and (y[t] > c2y_min) and (y[t] < c2y_max)
+at_c3 := (x[t] > c3x_min) and (x[t] < c3x_max) and (y[t] > c3y_min) and (y[t] < c3y_max)
+at_c4 := (x[t] > c4x_min) and (x[t] < c4x_max) and (y[t] > c4y_min) and (y[t] < c4y_max)
+
+# Complex Sequence Formula
+# Total horizon: 16s. Window must be > 16.0
+phi_square := ev_[0, 4] (at_c1 and ev_[0, 4] (at_c2 and ev_[0, 4] (at_c3 and ev_[0, 4] at_c4)))

@@ -1,0 +1,18 @@
+# signals
+signal x, y, v
+
+# Corner Zones (0.5 radius around 1.5 and 9.5)
+in_bounds    := x[t] > 1.0 and x[t] < 10.0 and y[t] > 1.0 and y[t] < 10.0
+is_moving    := v[t] > 0.01
+
+param W=10.0, W2=5.0, W3=3.0, W4=2.0
+
+phi := alw_[0, W] in_bounds
+phi_safe_move := alw_[0, 10] (is_moving and in_bounds)
+phi_n2        := alw_[0, 10] (ev_[0, W2] in_bounds)
+phi_n3        := alw_[0, 10] (ev_[0, W2] (alw_[0, W3] in_bounds))
+phi_n4        := alw_[0, 10] (ev_[0, W2] (alw_[0, W3] (ev_[0, W4] in_bounds)))
+
+
+phi_stress := alw_[0, W] (ev_[0, 16] (alw_[0, 8] (ev_[0, 4] (in_bounds and is_moving))))
+phi_n10 := alw_[0,W](ev_[0,1](alw_[0,1](ev_[0,1](alw_[0,1](ev_[0,1](alw_[0,1](ev_[0,1](alw_[0,1](ev_[0,1](in_bounds))))))))))

@@ -33,6 +33,16 @@ ros2 run ros2_stl_eval generic_stl_monitor --ros-args \
   -p phi_names:="['is_not_moving']" \
   -p phi_lookaheads:="[0.0]"
 
+2 Turtle Launch:
+ros2 run ros2_stl_eval generic_stl_monitor --ros-args \
+  -p formula_string:=$'signal x1, y1, v1, x2, y2, v2\n safe_1_2 := (x1[t] - x2[t]) * (x1[t] - x2[t]) + (y1[t] - y2[t]) * (y1[t] - y2[t]) > 2.25\n' \
+  -p input_topics.turtle1.topic:="/turtle1/stl_input" \
+  -p input_topics.turtle1.signal_names:="['x1', 'y1', 'v1']" \
+  -p input_topics.turtle2.topic:="/turtle2/stl_input" \
+  -p input_topics.turtle2.signal_names:="['x2', 'y2', 'v2']" \
+  -p phi_names:="['safe_1_2']" \
+  -p phi_lookaheads:="[0.0]"
+
 Multiple formulas can be run simultaneously with the formula file and parameter file. 
 Formulas are kept in the formula file:              formulas.stl
 Formula Names and lookahead_windows are kept in:    formulas.yaml
@@ -199,7 +209,7 @@ private:
         }
         return this->get_parameter(name).get_value<T>();
     }
-    // III. Member State
+    // III. Data Structures
     struct InputSource {
         std::string name;
         std::string topic;

@@ -1,0 +1,15 @@
+/**:
+  ros__parameters:
+    # Global Config
+    input_topics: 
+      turtle1:
+        topic: /turtle1/stl_input
+        signal_names: ["x", "y", "v"]
+
+      
+    metrics_topic: "/stl_metrics" 
+    
+    # STL Formulas
+    phi_names: ["in_bounds", "is_moving", "phi", "phi_safe_move", "phi_n2", "phi_n3", "phi_n4"]
+   
+    phi_lookaheads: [0.0, 0.0, 2.0, 4.0, 8.0, 16.0, 32.0]
