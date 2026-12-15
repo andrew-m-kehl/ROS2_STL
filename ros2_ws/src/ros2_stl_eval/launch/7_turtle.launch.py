@@ -34,7 +34,7 @@ def generate_launch_description():
             ExecuteProcess(
                 cmd=[
                     'ros2', 'service', 'call', '/spawn', 'turtlesim/srv/Spawn',
-                    "{x: 2.5, y: 2.5, theta: 0.0, name: 'turtle2'}"
+                    "{x: 2.5, y: 2.5, theta: 135.0, name: 'turtle2'}"
                 ],
                 output='screen',
             )
@@ -42,7 +42,7 @@ def generate_launch_description():
     )
     
     spawn_turtle3 = TimerAction(
-        period=2.0,
+        period=1.0,
         actions=[
             ExecuteProcess(
                 cmd=[
@@ -56,12 +56,12 @@ def generate_launch_description():
     )
 
     spawn_turtle4 = TimerAction(
-        period=3.0,
+        period=1.0,
         actions=[
             ExecuteProcess(
                 cmd=[
                     'ros2', 'service', 'call', '/spawn', 'turtlesim/srv/Spawn',
-                    "{x: 3.5, y: 7.5, theta: 0.0, name: 'turtle4'}"
+                    "{x: 3.5, y: 7.5, theta: 90.0, name: 'turtle4'}"
                 ],
                 output='screen',
             )
@@ -70,12 +70,12 @@ def generate_launch_description():
     )
 
     spawn_turtle5 = TimerAction(
-        period=4.0,
+        period=1.0,
         actions=[
             ExecuteProcess(
                 cmd=[
                     'ros2', 'service', 'call', '/spawn', 'turtlesim/srv/Spawn',
-                    "{x: 7.5, y: 3.5, theta: 0.0, name: 'turtle5'}"
+                    "{x: 7.5, y: 3.5, theta: 180.0, name: 'turtle5'}"
                 ],
                 output='screen',
             )
@@ -84,12 +84,12 @@ def generate_launch_description():
     )
 
     spawn_turtle6 = TimerAction(
-        period=5.0,
+        period=1.0,
         actions=[
             ExecuteProcess(
                 cmd=[
                     'ros2', 'service', 'call', '/spawn', 'turtlesim/srv/Spawn',
-                    "{x: 1.0, y: 5.0, theta: 0.0, name: 'turtle6'}"
+                    "{x: 2.0, y: 5.0, theta: 270.0, name: 'turtle6'}"
                 ],
                 output='screen',
             )
@@ -98,12 +98,12 @@ def generate_launch_description():
     )
 
     spawn_turtle7 = TimerAction(
-        period=6.0,
+        period=1.0,
         actions=[
             ExecuteProcess(
                 cmd=[
                     'ros2', 'service', 'call', '/spawn', 'turtlesim/srv/Spawn',
-                    "{x: 5.0, y: 1.0, theta: 0.0, name: 'turtle7'}"
+                    "{x: 5.0, y: 2.0, theta: 45.0, name: 'turtle7'}"
                 ],
                 output='screen',
             )
@@ -111,25 +111,33 @@ def generate_launch_description():
     
     )
 
-    # 3. Odom Drivers
+    # 3. Drivers
     driver_turtle1 = Node(
         package='driver',
-        executable='odom_driver',
-        name='odom_driver_turtle1',
+        executable='robustness_driver',
+        name='robu_driver_turtle1',
         parameters=[
-            waypoints_Bsquare_CCW_yaml,
-            {'speed_multiplier': 1.0},
+            {'formula_name': 'in_bounds_1',
+            'threshold': 1.0,
+            'turn_angle_deg': 35.0,
+            'step_distance': 0.25,
+            'forward_speed': 2.0,
+            'turn_speed': 2.0},
         ],
         output='screen',
     )
 
     driver_turtle2 = Node(
         package='driver',
-        executable='odom_driver',
-        name='odom_driver_turtle2',
+        executable='robustness_driver',
+        name='robu_driver_turtle2',
         parameters=[
-            waypoints_Bsquare_CW_yaml,
-            {'speed_multiplier': .75},
+            {'formula_name': 'in_bounds_2',
+            'threshold': 1.0,
+            'turn_angle_deg': 35.0,
+            'step_distance': 0.25,
+            'forward_speed': 2.0,
+            'turn_speed': 2.0},
         ],
         remappings=[
             ('/turtle1/pose', '/turtle2/pose'),
@@ -142,11 +150,15 @@ def generate_launch_description():
 
     driver_turtle3 = Node(
         package='driver',
-        executable='odom_driver',
-        name='odom_driver_turtle3',
+        executable='robustness_driver',
+        name='robu_driver_turtle3',
         parameters=[
-            waypoints_Ssquare_CW_yaml,
-            {'speed_multiplier': 1.0},
+            {'formula_name': 'in_bounds_3',
+            'threshold': 1.0,
+            'turn_angle_deg': 80.0,
+            'step_distance': 2.0,
+            'forward_speed': 2.0,
+            'turn_speed': 2.0},
         ],
         remappings=[
             ('/turtle1/pose', '/turtle3/pose'),
@@ -159,11 +171,15 @@ def generate_launch_description():
 
     driver_turtle4 = Node(
         package='driver',
-        executable='odom_driver',
-        name='odom_driver_turtle4',
+        executable='robustness_driver',
+        name='robu_driver_turtle4',
         parameters=[
-            waypoints_Ssquare_CCW_yaml,
-            {'speed_multiplier': .75},
+            {'formula_name': 'in_bounds_4',
+            'threshold': 1.0,
+            'turn_angle_deg': 80.0,
+            'step_distance': 2.0,
+            'forward_speed': 2.0,
+            'turn_speed': 2.0},
         ],
         remappings=[
             ('/turtle1/pose', '/turtle4/pose'),
@@ -176,11 +192,15 @@ def generate_launch_description():
 
     driver_turtle5 = Node(
         package='driver',
-        executable='odom_driver',
-        name='odom_driver_turtle5',
+        executable='robustness_driver',
+        name='robu_driver_turtle5',
         parameters=[
-            waypoints_track_CCW_yaml,
-            {'speed_multiplier': 1.25},
+            {'formula_name': 'in_bounds_5',
+            'threshold': 1.0,
+            'turn_angle_deg': 80.0,
+            'step_distance': 2.0,
+            'forward_speed': 2.0,
+            'turn_speed': 2.0},
         ],
         remappings=[
             ('/turtle1/pose', '/turtle5/pose'),
@@ -193,11 +213,15 @@ def generate_launch_description():
 
     driver_turtle6 = Node(
         package='driver',
-        executable='odom_driver',
-        name='odom_driver_turtle6',
+        executable='robustness_driver',
+        name='robu_driver_turtle6',
         parameters=[
-            waypoints_grid_CCW_yaml,
-            {'speed_multiplier': 1.5},
+            {'formula_name': 'in_bounds_6',
+            'threshold': 1.0,
+            'turn_angle_deg': 35.0,
+            'step_distance': 0.25,
+            'forward_speed': 2.0,
+            'turn_speed': 2.0},
         ],
         remappings=[
             ('/turtle1/pose', '/turtle6/pose'),
@@ -210,11 +234,15 @@ def generate_launch_description():
 
     driver_turtle7 = Node(
         package='driver',
-        executable='odom_driver',
-        name='odom_driver_turtle7',
+        executable='robustness_driver',
+        name='robu_driver_turtle7',
         parameters=[
-            waypoints_grid_CW_yaml,
-            {'speed_multiplier': 1.75},
+            {'formula_name': 'in_bounds_7',
+            'threshold': 1.0,
+            'turn_angle_deg': 35.0,
+            'step_distance': 0.25,
+            'forward_speed': 2.0,
+            'turn_speed': 2.0},
         ],
         remappings=[
             ('/turtle1/pose', '/turtle7/pose'),

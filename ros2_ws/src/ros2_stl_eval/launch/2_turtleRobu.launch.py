@@ -22,12 +22,12 @@ def generate_launch_description():
 
     # 2. Spawn turtle2 after 1 second so turtlesim's /spawn service is ready
     spawn_turtle2 = TimerAction(
-        period=6.0,
+        period=0.5,
         actions=[
             ExecuteProcess(
                 cmd=[
                     'ros2', 'service', 'call', '/spawn', 'turtlesim/srv/Spawn',
-                    "{x: 1.0, y: 1.0, theta: 0.0, name: 'turtle2'}"
+                    "{x: 2.0, y: 2.0, theta: 0.0, name: 'turtle2'}"
                 ],
                 output='screen',
             )
@@ -42,8 +42,8 @@ def generate_launch_description():
         parameters=[
             {'formula_name': 'in_bounds_1',
             'threshold': 1.0,
-            'turn_angle_deg': 30.0,
-            'step_distance': 0.45,
+            'turn_angle_deg': 35.0,
+            'step_distance': .25,
             'forward_speed': 2.0,
             'turn_speed': 2.0},
         ],
@@ -57,8 +57,8 @@ def generate_launch_description():
         parameters=[
             {'formula_name': 'in_bounds_2',
             'threshold': 1.0,
-            'turn_angle_deg': 60.0,
-            'step_distance': 0.45,
+            'turn_angle_deg': 80.0,
+            'step_distance': 2.0,
             'forward_speed': 3.0,
             'turn_speed': 2.0},
         ],

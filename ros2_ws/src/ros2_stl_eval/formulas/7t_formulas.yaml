@@ -35,6 +35,6 @@
     metrics_topic: "/stl_metrics" 
     
     # STL Formulas
-    phi_names: ["safe_1_2", "safe_1_3", "safe_1_4", "safe_1_5", "safe_1_6", "safe_1_7", "safe_2_3", "safe_2_4", "safe_2_5", "safe_2_6", "safe_2_7","safe_3_4", "safe_3_5", "safe_3_6", "safe_3_7", "safe_4_5", "safe_4_6", "safe_4_7", "safe_5_6", "safe_5_7", "safe_6_7" ]
+    phi_names: ["in_bounds_1", "in_bounds_2", "in_bounds_3", "in_bounds_4", "in_bounds_5", "in_bounds_6", "in_bounds_7", "safe_1_2", "safe_1_3", "safe_1_4", "safe_1_5", "safe_1_6", "safe_1_7", "safe_2_3", "safe_2_4", "safe_2_5", "safe_2_6", "safe_2_7","safe_3_4", "safe_3_5", "safe_3_6", "safe_3_7", "safe_4_5", "safe_4_6", "safe_4_7", "safe_5_6", "safe_5_7", "safe_6_7" ]
    
-    phi_lookaheads: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    phi_lookaheads: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
