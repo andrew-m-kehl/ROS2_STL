@@ -126,20 +126,21 @@ def generate_launch_description():
         output='screen',
     )
 
-    # # 7. Real-Time Plotter (filtered to safe_distance)
-    # stl_plotter = Node(
-    #     package='ros2_stl_eval_plotter',
-    #     executable='stl_plotter',
-    #     name='stl_plotter',
-    #     parameters=[{
-    #         'metrics_topic': '/stl_verdicts',
-    #         'phi_names': ['safe_1_2','safe_2_1'],
-    #     }],
-    #     remappings=[
-    #         ('/stl_metrics', '/stl_verdicts'),
-    #     ],
-    #     output='screen',
-    # )
+    # 7. Real-Time Plotter (filtered to safe_distance)
+    stl_plotter = Node(
+        package='ros2_stl_eval_plotter',
+        executable='stl_plotter',
+        name='stl_plotter',
+        parameters=[{
+            'metrics_topic': '/stl_verdicts',
+            'phi_names': ['safe_1_2','safe_2_1'],
+        }],
+        remappings=[
+            ('/stl_metrics', '/stl_verdicts'),
+        ],
+        output='screen',
+    )
+
     # 8. Safety Supervisor (throttles turtle2 when safe_1_2 is violated)
     safety_supervisor = Node(
         package='ros2_stl_eval',
@@ -164,6 +165,6 @@ def generate_launch_description():
         adapter_turtle2,
         stl_monitor,
         event_listener,
-        # stl_plotter,
+        stl_plotter,
         safety_supervisor
     ])

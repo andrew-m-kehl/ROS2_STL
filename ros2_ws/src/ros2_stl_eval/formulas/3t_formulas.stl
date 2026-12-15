@@ -1,8 +1,9 @@
 # signals
 signal x1, y1, v1, x2, y2, v2, x3, y3, v3
 
-# Collision avoidance: keep distance > 1.5 units (1.5^2 = 2.25)
-safe_1_2 := (x1[t] - x2[t]) * (x1[t] - x2[t]) + (y1[t] - y2[t]) * (y1[t] - y2[t]) > 6.0
-safe_1_3 := (x1[t] - x3[t]) * (x1[t] - x3[t]) + (y1[t] - y3[t]) * (y1[t] - y3[t]) > 6.0
+# Collision avoidance:
+param safe_dist = 6.0
 
-safe_2_3 := (x2[t] - x3[t]) * (x2[t] - x3[t]) + (y2[t] - y3[t]) * (y2[t] - y3[t]) > 6.0
+safe_1_2 := (x1[t] - x2[t]) * (x1[t] - x2[t]) + (y1[t] - y2[t]) * (y1[t] - y2[t]) > safe_dist
+safe_1_3 := (x1[t] - x3[t]) * (x1[t] - x3[t]) + (y1[t] - y3[t]) * (y1[t] - y3[t]) > safe_dist
+safe_2_3 := (x2[t] - x3[t]) * (x2[t] - x3[t]) + (y2[t] - y3[t]) * (y2[t] - y3[t]) > safe_dist

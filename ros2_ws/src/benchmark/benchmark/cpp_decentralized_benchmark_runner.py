@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Decentralized STL Monitor Benchmark — 2 C++ Generic Nodes, 2 Turtles, 1 Window
+Decentralized STL Monitor Benchmark — 2x Turtles, 2x C++ Generic Node pipelines.
 """
 
 import argparse

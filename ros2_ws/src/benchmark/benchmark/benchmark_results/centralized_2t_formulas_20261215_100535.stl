@@ -1,0 +1,48 @@
+# Auto-generated 2-turtle centralized STL file from formulas.stl
+
+signal x1, y1, v1, x2, y2, v2
+in_bounds_1 := x1[t] > 1.0 and x1[t] < 10.0 and y1[t] > 1.0 and y1[t] < 10.0
+in_bounds_2 := x2[t] > 1.0 and x2[t] < 10.0 and y2[t] > 1.0 and y2[t] < 10.0
+is_moving_1 := v1[t] > 0.01
+is_moving_2 := v2[t] > 0.01
+param W=10.0, W2=5.0, W3=3.0, W4=2.0
+phi_1 := alw_[0, W] in_bounds_1
+phi_2 := alw_[0, W] in_bounds_2
+phi_safe_move_1 := alw_[0, W] (is_moving_1 and in_bounds_1)
+phi_safe_move_2 := alw_[0, W] (is_moving_2 and in_bounds_2)
+phi_n2_1 := alw_[0, W] (ev_[0, W2] in_bounds_1)
+phi_n2_2 := alw_[0, W] (ev_[0, W2] in_bounds_2)
+phi_n3_1 := alw_[0, W] (ev_[0, W2] (alw_[0, W3] in_bounds_1))
+phi_n3_2 := alw_[0, W] (ev_[0, W2] (alw_[0, W3] in_bounds_2))
+phi_n4_1 := alw_[0, W] (ev_[0, W2] (alw_[0, W3] (ev_[0, W4] in_bounds_1)))
+phi_n4_2 := alw_[0, W] (ev_[0, W2] (alw_[0, W3] (ev_[0, W4] in_bounds_2)))
+phi_stress_1 := alw_[0, W] (ev_[0, 16] (alw_[0, 8] (ev_[0, 4] (in_bounds_1 and is_moving_1))))
+phi_stress_2 := alw_[0, W] (ev_[0, 16] (alw_[0, 8] (ev_[0, 4] (in_bounds_2 and is_moving_2))))
+phi_n10_1 := alw_[0,W](ev_[0,1](alw_[0,1](ev_[0,1](alw_[0,1](ev_[0,1](alw_[0,1](ev_[0,1](alw_[0,1](ev_[0,1](in_bounds_1))))))))))
+phi_n10_2 := alw_[0,W](ev_[0,1](alw_[0,1](ev_[0,1](alw_[0,1](ev_[0,1](alw_[0,1](ev_[0,1](alw_[0,1](ev_[0,1](in_bounds_2))))))))))
+param c1x_min=5.0
+param c1x_max=6.0
+param c1y_min=5.0
+param c1y_max=6.0
+param c2x_min=8.0
+param c2x_max=9.0
+param c2y_min=5.0
+param c2y_max=6.0
+param c3x_min=8.0
+param c3x_max=9.0
+param c3y_min=8.0
+param c3y_max=9.0
+param c4x_min=5.0
+param c4x_max=6.0
+param c4y_min=8.0
+param c4y_max=9.0
+at_c1_1 := (x1[t] > c1x_min) and (x1[t] < c1x_max) and (y1[t] > c1y_min) and (y1[t] < c1y_max)
+at_c1_2 := (x2[t] > c1x_min) and (x2[t] < c1x_max) and (y2[t] > c1y_min) and (y2[t] < c1y_max)
+at_c2_1 := (x1[t] > c2x_min) and (x1[t] < c2x_max) and (y1[t] > c2y_min) and (y1[t] < c2y_max)
+at_c2_2 := (x2[t] > c2x_min) and (x2[t] < c2x_max) and (y2[t] > c2y_min) and (y2[t] < c2y_max)
+at_c3_1 := (x1[t] > c3x_min) and (x1[t] < c3x_max) and (y1[t] > c3y_min) and (y1[t] < c3y_max)
+at_c3_2 := (x2[t] > c3x_min) and (x2[t] < c3x_max) and (y2[t] > c3y_min) and (y2[t] < c3y_max)
+at_c4_1 := (x1[t] > c4x_min) and (x1[t] < c4x_max) and (y1[t] > c4y_min) and (y1[t] < c4y_max)
+at_c4_2 := (x2[t] > c4x_min) and (x2[t] < c4x_max) and (y2[t] > c4y_min) and (y2[t] < c4y_max)
+phi_square_1 := ev_[0, 4] (at_c1_1 and ev_[0, 4] (at_c2_1 and ev_[0, 4] (at_c3_1 and ev_[0, 4] at_c4_1)))
+phi_square_2 := ev_[0, 4] (at_c1_2 and ev_[0, 4] (at_c2_2 and ev_[0, 4] (at_c3_2 and ev_[0, 4] at_c4_2)))

@@ -23,11 +23,15 @@ ament_target_dependencies(manual_driver rclcpp geometry_msgs)
 add_executable(turtle_driver src/turtle_driver.cpp)
 ament_target_dependencies(turtle_driver rclcpp geometry_msgs turtlesim)
 
+add_executable(robustness_driver src/robustness_driver.cpp)
+ament_target_dependencies(robustness_driver rclcpp geometry_msgs std_msgs turtlesim)
+
 install(TARGETS
   point_driver
   odom_driver
   manual_driver
   turtle_driver
+  robustness_driver
   DESTINATION lib/${PROJECT_NAME}
 )
 

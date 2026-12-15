@@ -1,14 +1,20 @@
-# signals
+# Single source STL formulas
+
+# Signals
 signal x, y, v
 
-# Corner Zones (0.5 radius around 1.5 and 9.5)
+# Corner Zones
 c0 := (x[t] > 0.5 and x[t] < 1.5) and (y[t] > 0.5 and y[t] < 1.5)
 c1 := (x[t] > 9.5 and x[t] < 10.5) and (y[t] > 0.5 and y[t] < 1.5)
 c2 := (x[t] > 9.0 and x[t] < 10.5) and (y[t] > 9.5 and y[t] < 10.5)
 c3 := (x[t] > 0.5 and x[t] < 1.0) and (y[t] > 9.5 and y[t] < 10.5)
 
+# Boundary
+in_bounds := x[t] > 0.5 and x[t] < 10.5 and y[t] > 0.5 and y[t] < 10.5
+
+
 # Basic bounding logic & formulas
-in_bounds := c0 or c1 or c2 or c3
+in_zone:= c0 or c1 or c2 or c3
 is_moving := v[t] > 0.01
-is_fast_enough := ev_[0.0, 3.0] in_bounds
+is_fast_enough := ev_[0.0, 3.0] in_zone
 all_nodes := c0 and ev_[0.0, 3.0] (c1 and ev_[0.0, 3.0] (c2 and ev_[0.0, 3.0] (c3)))

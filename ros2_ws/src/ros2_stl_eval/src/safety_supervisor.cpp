@@ -114,6 +114,7 @@ private:
         double last_violation_time{-1e9};
         double current_offset{0.0};
         double last_avoid_time{-1e9};
+        double recover_until{-1e9};
         double scale_hold_sec{2.0};
         double avoid_hold_sec{3.5};
     };
@@ -121,6 +122,7 @@ private:
     struct PairLatch {
         int turtle_id;
         bool is_head_on;
+        double hold_scale;
     };
 
     std::unordered_map<std::string, PairLatch> pair_yielder_;
@@ -247,7 +249,7 @@ private:
             turtle_id, offset, reason.c_str());
     }
 
-    // Resets speed_scale and acoid_offset once hold time is complete.
+    // Resets speed_scale and avoid_offset once hold time is complete.
     void cooldown_callback()
     {
         const double now = now_sec();
@@ -257,6 +259,7 @@ private:
             }
             if (st.current_offset != 0.0 && (now - st.last_avoid_time) >= st.avoid_hold_sec) {
                 set_avoid_offset(turtle_id, 0.0, "pull-over expired");
+                st.recover_until = now + 2.0;
             }
         }
     }
@@ -301,13 +304,15 @@ private:
             const std::string key = names[idx];
 
             if (state < 0.5) {  // VIOLATED (0.0)
+                const bool i_busy = (turtles_.at(i).current_offset != 0.0) ||
+                                    (now < turtles_.at(i).recover_until);
+                const bool j_busy = (turtles_.at(j).current_offset != 0.0) ||
+                                    (now < turtles_.at(j).recover_until);
+
                 auto it = pair_yielder_.find(key);
                 if (it != pair_yielder_.end()) {
                     if (!it->second.is_head_on) {
-                        
-                        if (is_head_on(i, j) &&
-                            turtles_.at(i).current_offset == 0.0 &&
-                            turtles_.at(j).current_offset == 0.0) {
+                        if (is_head_on(i, j) && !i_busy && !j_busy) {
                             if (it->second.turtle_id != std::min(i, j)) {
                                 set_scale(it->second.turtle_id, 1.0, key + " promoted to head-on");
                             }
@@ -315,36 +320,40 @@ private:
                         } else {
                             auto &ty = turtles_.at(it->second.turtle_id);
                             ty.last_violation_time = now;
-                            set_scale(it->second.turtle_id, yield_scale_, key + " VIOLATED");
+                            set_scale(it->second.turtle_id, it->second.hold_scale, key + " VIOLATED");
                             continue;
                         }
                     } else {
                         continue;
                     }
                 }
-                // If is_head_on is True, commands min(i,j) to pause and max(i,j) to pull over. 
-                if (is_head_on(i, j) && 
-                    turtles_.at(i).current_offset == 0.0 &&
-                    turtles_.at(j).current_offset == 0.0) {
-                        const int pauser = std::min(i, j);
-                        const int mover = std::max(i, j);
-                        pair_yielder_[key] = {mover, true};
 
-                        auto &tp = turtles_.at(pauser);
-                        tp.scale_hold_sec = pause_sec_;
-                        tp.last_violation_time = now;
-                        set_scale(pauser, 0.0, key + " VIOLATED (head-on pause)");
+                if (is_head_on(i, j) && !i_busy && !j_busy) {
+                    const int pauser = std::min(i, j);
+                    const int mover = std::max(i, j);
+                    pair_yielder_[key] = {mover, true, 0.0};
 
-                        auto &tm = turtles_.at(mover);
-                        tm.avoid_hold_sec = pullover_sec_;
-                        tm.last_avoid_time = now;
-                        set_avoid_offset(mover, avoid_offset_, key + " VIOLATED (head-on pull-over)");
-                } 
-                //If not head on, picks yielding turtle and throttles to yield_scale. 
-                else if (turtles_.at(i).current_offset == 0.0 &&
-                           turtles_.at(j).current_offset == 0.0) {
+                    auto &tp = turtles_.at(pauser);
+                    tp.scale_hold_sec = pause_sec_;
+                    tp.last_violation_time = now;
+                    set_scale(pauser, 0.0, key + " VIOLATED (head-on pause)");
+
+                    auto &tm = turtles_.at(mover);
+                    tm.avoid_hold_sec = pullover_sec_;
+                    tm.last_avoid_time = now;
+                    set_avoid_offset(mover, avoid_offset_, key + " VIOLATED (head-on pull-over)");
+                } else if (i_busy != j_busy) {
+                    // One turtle is pulled over or recovering; pause the other upstream
+                    const int waiter = i_busy ? j : i;
+                    pair_yielder_[key] = {waiter, false, 0.0};
+
+                    auto &tw = turtles_.at(waiter);
+                    tw.scale_hold_sec = pause_sec_;
+                    tw.last_violation_time = now;
+                    set_scale(waiter, 0.0, key + " VIOLATED (wait for pull-over)");
+                } else if (!i_busy && !j_busy) {
                     const int yielding_id = pick_yielding_turtle(i, j);
-                    pair_yielder_[key] = {yielding_id, false};
+                    pair_yielder_[key] = {yielding_id, false, yield_scale_};
 
                     auto &ty = turtles_.at(yielding_id);
                     ty.scale_hold_sec = cooldown_sec_;

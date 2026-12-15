@@ -52,7 +52,7 @@ class STLPlotter(Node):
             self.sat_data[i].append(msg.data[i+1])
             
         # Keep a rolling window of ~20 seconds
-        if len(self.time_data) > 1250:
+        if len(self.time_data) > 2500:
             self.time_data.pop(0)
             for i in range(self.num_formulas):
                 self.sat_data[i].pop(0)

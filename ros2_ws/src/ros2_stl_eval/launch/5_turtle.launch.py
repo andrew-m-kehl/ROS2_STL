@@ -13,7 +13,7 @@ def generate_launch_description():
     waypoints_Bsquare_CW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Bsquare_CW.yaml')
     waypoints_Ssquare_CCW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Ssquare_CCW.yaml')
     waypoints_Ssquare_CW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Ssquare_CW.yaml')
-    waypoints_track_CCW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_track_CCW.yaml')
+    waypoints_grid_CCW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_grid_CCW.yaml')
     formulas_yaml = os.path.join(eval_dir, 'formulas', '5t_formulas.yaml')
     formulas_stl = os.path.join(eval_dir, 'formulas', '5t_formulas.stl')  
 
@@ -149,7 +149,7 @@ def generate_launch_description():
         executable='odom_driver',
         name='odom_driver_turtle5',
         parameters=[
-            waypoints_track_CCW_yaml,
+            waypoints_grid_CCW_yaml,
             {'speed_multiplier': 1.25},
         ],
         remappings=[
@@ -321,20 +321,21 @@ def generate_launch_description():
         output='screen',
     )
 
-    # # 7. Real-Time Plotter (filtered to safe_distance)
-    # stl_plotter = Node(
-    #     package='ros2_stl_eval_plotter',
-    #     executable='stl_plotter',
-    #     name='stl_plotter',
-    #     parameters=[{
-    #         'metrics_topic': '/stl_verdicts',
-    #         'phi_names': ['safe_1_2','safe_2_1'],
-    #     }],
-    #     remappings=[
-    #         ('/stl_metrics', '/stl_verdicts'),
-    #     ],
-    #     output='screen',
-    # )
+    # 7. Real-Time Plotter (filtered to safe_distance)
+    stl_plotter = Node(
+        package='ros2_stl_eval_plotter',
+        executable='stl_plotter',
+        name='stl_plotter',
+        parameters=[{
+            'metrics_topic': '/stl_verdicts',
+            'phi_names': ['safe_1_2','safe_2_1'],
+        }],
+        remappings=[
+            ('/stl_metrics', '/stl_verdicts'),
+        ],
+        output='screen',
+    )
+
     # 8. Safety Supervisor (throttles turtle2 when safe_1_2 is violated)
     safety_supervisor = Node(
         package='ros2_stl_eval',
@@ -368,6 +369,6 @@ def generate_launch_description():
         adapter_turtle5,
         stl_monitor,
         event_listener,
-        # stl_plotter,
+        stl_plotter,
         safety_supervisor
     ])

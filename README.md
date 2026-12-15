@@ -380,8 +380,8 @@ ros2 run ros2_stl_eval generic_stl_monitor --ros-args \
 #### generic_stl_monitor.cpp with formulas .stl and .yaml files
 Multiple formulas and parameters can easily be kept track of in the formula and parameters files. 
 
-STL formulas are kept in the formula file: 1t_formulas.stl
-                                           2t_formulas.stl
+STL formulas are kept in formula files: 1t_formulas.stl
+                                        2t_formulas.stl
 
 Formula parameters (topics, signal names, phi names and lookahead windows) are kept in: 2t_formulas.yaml
 
@@ -623,22 +623,49 @@ Validates:
 =============================================================================================
 # Benchmark Testing
 
+Quick test:
 ```bash
 source install/setup.bash
 python3 cpp_single_benchmark_runner.py \
-  --formula-file /path/to/benchmark_formulas.stl \
+  --formula-file ../formulas/formulas.stl \
   --signals "x,y,v" \
   --quick
 ```
 
 ```bash
 python3 cpp_decentralized_benchmark_runner.py \
-  --formula-file /path/to/benchmark_formulas.stl \
+  --formula-file ../formulas/formulas.stl \
   --signals "x,y,v" \
   --quick
 ```
 
+Full Test:
+```bash
+source install/setup.bash
+python3 cpp_single_benchmark_runner.py \
+  --formula-file ../formulas/formulas.stl \
+  --signals "x,y,v" 
+```
 
+```bash
+python3 cpp_decentralized_benchmark_runner.py \
+  --formula-file ../formulas/formulas.stl \
+  --signals "x,y,v"
+```
+
+```bash
+    python3 cpp_centralized_benchmark_runner.py \
+        --formula-file ../formulas/formulas.stl
+
+#### Plotting the results
+```bash
+    python3 plot_benchmarks.py \
+    --py-single ./benchmark_results/py_benchmark.csv \
+    --cpp-single ./benchmark_results/cpp_benchmark.csv \
+    --cpp-dec ./benchmark_results/cpp_decentralized_benchmark.csv \
+    --cpp-cent ./benchmark_results/cpp_centralized_benchmark.csv \
+    --out-dir benchmark_plots
+```
 =============================================================================================
 ## Create3 iRobot Direcitons
 
