@@ -60,7 +60,7 @@ public:
         robustness_eps_     = this->declare_parameter<double>("robustness_eps", 0.001);
         forward_speed_      = this->declare_parameter<double>("forward_speed", 2.0);
         turn_speed_         = this->declare_parameter<double>("turn_speed", 2.5);
-        arc_speed_ratio_ = this->declare_parameter<double>("arc_speed_ratio", 0.15);
+        arc_speed_ratio_    = this->declare_parameter<double>("arc_speed_ratio", 0.15);
 
         std::transform(direction_.begin(), direction_.end(), direction_.begin(),
             [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
