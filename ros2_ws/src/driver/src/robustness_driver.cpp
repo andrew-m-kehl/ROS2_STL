@@ -60,6 +60,7 @@ public:
         robustness_eps_     = this->declare_parameter<double>("robustness_eps", 0.001);
         forward_speed_      = this->declare_parameter<double>("forward_speed", 2.0);
         turn_speed_         = this->declare_parameter<double>("turn_speed", 2.5);
+        arc_speed_ratio_ = this->declare_parameter<double>("arc_speed_ratio", 0.15);
 
         std::transform(direction_.begin(), direction_.end(), direction_.begin(),
             [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
@@ -238,11 +239,29 @@ private:
                 break;
             }
 
+            // case ControlState::TURNING: {
+            //     const double err = normalize_angle(target_theta_ - current_pose_.theta);
+            //     if (std::abs(err) > 0.03) {
+            //         twist.angular.z = std::clamp(4.0 * err, -turn_speed_, turn_speed_);
+            //     } else {
+            //         step_start_x_ = current_pose_.x;
+            //         step_start_y_ = current_pose_.y;
+            //         step_start_robustness_ = bound_robustness(active_bound_);
+            //         state_ = ControlState::STEPPING;
+            //     }
+            //     break;
+            // }
+
+            // Member / parameter (default 0.45)
+            // arc_speed_ratio_ = this->declare_parameter<double>("arc_speed_ratio", 0.45);
+
             case ControlState::TURNING: {
                 const double err = normalize_angle(target_theta_ - current_pose_.theta);
                 if (std::abs(err) > 0.03) {
                     twist.angular.z = std::clamp(4.0 * err, -turn_speed_, turn_speed_);
+                    twist.linear.x  = forward_speed_ * arc_speed_ratio_;
                 } else {
+                    twist.linear.x = forward_speed_ * arc_speed_ratio_;
                     step_start_x_ = current_pose_.x;
                     step_start_y_ = current_pose_.y;
                     step_start_robustness_ = bound_robustness(active_bound_);
@@ -345,7 +364,7 @@ private:
     double min_step_distance_{0.10};
     double max_step_distance_{1.50};
     double robustness_eps_{0.001};
-
+    double arc_speed_ratio_{0.15};
     double current_step_{0.45};
     double step_start_robustness_{0.0};
 
