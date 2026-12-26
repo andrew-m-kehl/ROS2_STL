@@ -1,6 +1,7 @@
 /*
 Safety Supervisor (safety_supervisor):
-Monitors pairwise STL verdicts matching safe_<i>_<j> and coordinates collision avoidance across turtles. Latches each pair until satisfied (state >= 0.5) and releases holds on a 10 Hz timer.
+Receives STL verdicts and uses them to coordinate robot behavior when potential collisions or unsafe encounters are detected. It analyzes the turtles’ positions and headings to determine which robot should yield, slow down, pause, or pull over. It then publishes speed and avoidance commands to the individual robots, including cooldown periods to allow safe recovery once the conflict clears.
+
 
 Modes:
     Head-on      - Triggered when both turtles face each other (heading_dot < -0.85,

@@ -3,8 +3,10 @@
 # Signals
 signal x1, y1, v1, x2, y2, v2
 
-in_bounds_1 := x1[t] > 0.5 and x1[t] < 10.5 and y1[t] > 0.5 and y1[t] < 10.5
-in_bounds_2 := x2[t] > 0.5 and x2[t] < 10.5 and y2[t] > 0.5 and y2[t] < 10.5
+
+# Boundary
+outer_bounds := x1[t] > 0.5 and x1[t] < 10.5 and y1[t] > 0.5 and y1[t] < 10.5
+inner_bounds := x1[t] < 4.0 or x1[t] > 7.0 or y1[t] < 4.0 or y1[t] > 7.0 
 
 # Collision avoidance:
 param safe_dist = 4.0

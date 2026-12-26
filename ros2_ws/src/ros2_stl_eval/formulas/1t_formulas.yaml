@@ -10,6 +10,9 @@
     metrics_topic: "/stl_metrics" 
     
     # STL Formulas
-    phi_names: ["c0", "c1", "c2", "c3", "is_moving", "in_bounds", "is_fast_enough", "all_nodes"]
-   
-    phi_lookaheads: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 12.0]
+    phi_names: ["outer_bounds", "inner_bounds"]
+    phi_lookaheads: [0.0, 0.0]
+
+    # phi_names: ["c0", "c1", "c2", "c3", "in_bounds", "is_moving", "in_zone", "is_fast_enough", "all_nodes"]
+
+    # phi_lookaheads: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 12.0]

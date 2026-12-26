@@ -13,6 +13,7 @@ def generate_launch_description():
     waypoints_Bsquare_CW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Bsquare_CW.yaml')
     waypoints_Ssquare_CCW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Ssquare_CCW.yaml')
     waypoints_Ssquare_CW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_Ssquare_CW.yaml')
+    waypoints_BSsquare_CCW_yaml = os.path.join(driver_dir, 'waypoints', 'waypoints_BSsquare_CCW.yaml')
     formulas_yaml = os.path.join(eval_dir, 'formulas', '2t_formulas.yaml')
     formulas_stl = os.path.join(eval_dir, 'formulas', '2t_formulas.stl')  
 
@@ -26,36 +27,36 @@ def generate_launch_description():
 
     # 2. Spawn turtle2 after 1 second so turtlesim's /spawn service is ready
     spawn_turtle2 = TimerAction(
-        period=6.0,
+        period=0.0,
         actions=[
             ExecuteProcess(
                 cmd=[
                     'ros2', 'service', 'call', '/spawn', 'turtlesim/srv/Spawn',
-                    "{x: 5.0, y: 5.0, theta: 0.0, name: 'turtle2'}"
+                    "{x: 1.5, y: 1.5, theta: 0.0, name: 'turtle2'}"
                 ],
                 output='screen',
             )
         ],
     )
 
-    # 3. Odom Drivers (two different speed multipliers)
-    driver_turtle1 = Node(
-        package='driver',
-        executable='odom_driver',
-        name='odom_driver_turtle1',
-        parameters=[
-            waypoints_Bsquare_CW_yaml,
-            {'speed_multiplier': 1.5},
-        ],
-        output='screen',
-    )
+    # # 3. Odom Drivers (two different speed multipliers)
+    # driver_turtle1 = Node(
+    #     package='driver',
+    #     executable='odom_driver',
+    #     name='odom_driver_turtle1',
+    #     parameters=[
+    #         waypoints_Bsquare_CW_yaml,
+    #         {'speed_multiplier': 1.5},
+    #     ],
+    #     output='screen',
+    # )
 
     driver_turtle2 = Node(
         package='driver',
         executable='odom_driver',
         name='odom_driver_turtle2',
         parameters=[
-            waypoints_Bsquare_CW_yaml,
+            waypoints_BSsquare_CCW_yaml,
             {'speed_multiplier': 2.5},
         ],
         remappings=[
@@ -67,14 +68,41 @@ def generate_launch_description():
         output='screen',
     )
 
-    # # 3. Point Driver
-    # driver_turtle1 = Node(
+    # 3. Robustnes Drivers
+    driver_turtle1 = Node(
+        package='driver',
+        executable='robustness_driver',
+        name='robu_driver_turtle1',
+        parameters=[
+            {'outer_formula_name': 'outer_bounds',
+            'inner_formula_name': 'inner_bounds',
+            'direction': 'CCW',
+            'threshold': 1.0,
+            'turn_angle_deg': 35.0,
+            'step_distance': .75,
+            'forward_speed': 3.0,
+            'turn_speed': 2.0},
+        ],
+        output='screen',
+    )
+
+    # driver_turtle2 = Node(
     #     package='driver',
-    #     executable='point_driver',
-    #     name='point_driver_turtle1',
+    #     executable='robustness_driver',
+    #     name='robu_driver_turtle2',
     #     parameters=[
-    #         waypoints_yaml,
-    #         {'max_speed': 8.0},
+    #         {'formula_name': 'in_bounds_2',
+    #         'threshold': 1.0,
+    #         'turn_angle_deg': 15.0,
+    #         'step_distance': 1.25,
+    #         'forward_speed': 2.0,
+    #         'turn_speed': 2.0},
+    #     ],
+    #     remappings=[
+    #         ('/turtle1/pose', '/turtle2/pose'),
+    #         ('/turtle1/cmd_vel', '/turtle2/cmd_vel'),
+    #         ('/turtle1/speed_scale', '/turtle2/speed_scale'),
+    #         ('/turtle1/avoid_offset', f'/turtle2/avoid_offset'),
     #     ],
     #     output='screen',
     # )
@@ -126,20 +154,20 @@ def generate_launch_description():
         output='screen',
     )
 
-    # 7. Real-Time Plotter (filtered to safe_distance)
-    stl_plotter = Node(
-        package='ros2_stl_eval_plotter',
-        executable='stl_plotter',
-        name='stl_plotter',
-        parameters=[{
-            'metrics_topic': '/stl_verdicts',
-            'phi_names': ['safe_1_2','safe_2_1'],
-        }],
-        remappings=[
-            ('/stl_metrics', '/stl_verdicts'),
-        ],
-        output='screen',
-    )
+    # # 7. Real-Time Plotter (filtered to safe_distance)
+    # stl_plotter = Node(
+    #     package='ros2_stl_eval_plotter',
+    #     executable='stl_plotter',
+    #     name='stl_plotter',
+    #     parameters=[{
+    #         'metrics_topic': '/stl_verdicts',
+    #         'phi_names': ['safe_1_2'],
+    #     }],
+    #     remappings=[
+    #         ('/stl_metrics', '/stl_verdicts'),
+    #     ],
+    #     output='screen',
+    # )
 
     # 8. Safety Supervisor (throttles turtle2 when safe_1_2 is violated)
     safety_supervisor = Node(
@@ -164,7 +192,7 @@ def generate_launch_description():
         adapter_turtle1,
         adapter_turtle2,
         stl_monitor,
-        event_listener,
-        stl_plotter,
-        safety_supervisor
+        # event_listener,
+        # stl_plotter,
+        # safety_supervisor
     ])

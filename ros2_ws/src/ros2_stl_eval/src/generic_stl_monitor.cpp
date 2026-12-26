@@ -1,6 +1,6 @@
 /*
 Generic STL Monitor:
-A real-time Signal Temporal Logic (STL) runtime monitoring node wrapping the STLRom engine. Ingests time-stamped telemetry vectors, evaluates multiple STL formulas over sliding lookahead windows, logs benchmark latency statistics, and publishes continuous robustness bounds.
+A real-time Signal Temporal Logic (STL) runtime monitoring node that uses the STLRom engine. Ingests time-stamped telemetry vectors, evaluates multiple STL formulas over sliding lookahead windows, logs benchmark latency statistics, and publishes continuous robustness bounds.
 
 Inputs:
     Topic: /stl_input (configurable via input_topic) - 
@@ -28,9 +28,9 @@ Parameters:
 Launch Example:
 
 ros2 run ros2_stl_eval generic_stl_monitor --ros-args \
-  -p formula_string:=$'signal x, y, v\n is_not_moving := v[t] < 0.01\n' \
+  -p formula_string:=$'signal x, y, v\n is_moving := v[t] > 0.01\n' \
   -p signal_names:="['x', 'y', 'v']" \
-  -p phi_names:="['is_not_moving']" \
+  -p phi_names:="['is_moving']" \
   -p phi_lookaheads:="[0.0]"
 
 2 Turtle Launch:
@@ -70,7 +70,8 @@ ros2 run ros2_stl_eval generic_stl_monitor --ros-args --params-file src/ros2_stl
 #include <stdexcept>
 #include <string>
 #include <vector>
-
+#include <iomanip> 
+#include <sstream>
 
 class GenericSTLMonitor : public rclcpp::Node
 {
@@ -286,7 +287,21 @@ private:
         // 2. Cache latest signal values (skipping index 0, the local timestamp).
         std::copy(msg->data.begin() + 1, msg->data.end(), src.latest_values.begin());
         src.received = true;
-
+        
+        // 2.1 Print individual samples (sigN:=tN,xN,yN,vN).
+        //--------------------------------------------------
+        // std::ostringstream oss;
+        // oss << std::fixed << std::setprecision(3) << "sig" << (source_idx + 1) << ":=(";
+        // for (size_t i = 0; i < msg->data.size(); ++i) {
+        //     if (i > 0) {
+        //         oss << ", ";
+        //     }
+        //     oss << msg->data[i];
+        // }
+        // oss << ")";
+        // RCLCPP_INFO(this->get_logger(), "%s", oss.str().c_str());
+        
+        
         // 3. Loops over every source until every source has sent at least one valid sample.
         for (const auto &s : sources_) {
             if (!s.received) {
@@ -311,13 +326,30 @@ private:
         last_timestamp_ = timestamp;
         sample_count_++;
 
-        // 5. Build merged vector: [t, x, y, v, x2, y2, v2, ...]
+        // 5. Build merged vector: [t, x1, y1, v1, x2, y2, v2, ...]
         std::vector<double> sample;
         sample.reserve(1 + signal_names_.size());
         sample.push_back(timestamp);
+        
+        
+        
         for (const auto &s : sources_) {
             sample.insert(sample.end(), s.latest_values.begin(), s.latest_values.end());
         }
+        
+        // 5.1 Print Merged Vector (t,x1,y1,v1,x2,y2,v2...)
+        //--------------------------------------------------
+        // std::ostringstream oss;
+        // oss << std::fixed << std::setprecision(3) << "[";
+        // for (size_t i = 0; i < sample.size(); ++i) {
+        //     if (i > 0) {
+        //         oss << ", ";
+        //     }
+        //     oss << sample[i];
+        // }
+        // oss << "]";
+        // RCLCPP_INFO(this->get_logger(), "Sample: %s", oss.str().c_str());
+
 
         // 6. Feed merged sample to STLRom.
         try {

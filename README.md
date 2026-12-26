@@ -20,6 +20,121 @@ git clone https://github.com/andrew-m-kehl/ROS2_STL
 
 
 ### File system archetecture:
+Single Source archetecture:
+```text
+      stl_monitor/
+        ├── README.md
+        ├── waypoints/
+        │   └──waypoints_Msquare_CCW.yaml
+        ├── formulas/
+        │   ├── 1t_formulas.yaml
+        │   └── 1t_formulas.stl
+        ├── launch/
+        │   └── 1_turtle.launch.py   
+        ├── src/
+        │   ├── auto_driver.cpp
+        │   ├── manual_driver.cpp    
+        │   ├── turtlesim_adapter.cpp
+        │   ├── odom_adapter.cpp
+        │   ├── generic_stl_monitor.cpp
+        │   ├── event_listener.cpp
+        │   ├── __pycache__/
+        │   ├── __init__.py
+        │   └── stl_plotter.py
+        ├── CMakeLists.txt
+        ├── package.xml
+        ├── test/
+        ├── package.xml
+        ├── setup.cfg
+        └── setup.py
+```
+
+Multi-Source archetecture:
+```text
+      stl_monitor/
+        ├── README.md
+        ├── waypoints/
+        │   ├── waypoints_Msquare_CCW.yaml
+        │   ├── waypoints_Msquare_CW.yaml
+        │   ├── waypoints_Ssquare_CCW.yaml
+        │   ├── waypoints_Ssquare_CW.yaml
+        │   └── waypoints_track_CCW.yaml  
+        ├── formulas/
+        │   ├── 2t_formulas.yaml
+        │   ├── 2t_formulas.stl
+        │   ├── 3t_formulas.yaml
+        │   ├── 3t_formulas.stl
+        │   ├── 5t_formulas.yaml
+        │   └── 5t_formulas.stl
+        ├── launch/
+        │   ├── 2_turtle.launch.py
+        │   ├── 3_turtle.launch.py 
+        │   └── 5_turtle.launch.py      
+        ├── src/
+        │   ├── auto_driver.cpp
+        │   ├── manual_driver.cpp    
+        │   ├── turtlesim_adapter.cpp
+        │   ├── odom_adapter.cpp
+        │   ├── generic_stl_monitor.cpp
+        │   ├── event_listener.cpp
+        |   ├── safety_supervisor.cpp
+        │   ├── __pycache__/
+        │   ├── __init__.py
+        │   └── stl_plotter.py
+        ├── CMakeLists.txt
+        ├── package.xml
+        ├── test/
+        ├── package.xml
+        ├── setup.cfg
+        ├── setup.py
+        └── STLRom/
+```
+
+Combined Single and Multi-Source archetecture:
+```text
+      stl_monitor/
+        ├── README.md
+        ├── waypoints/
+        │   ├── waypoints_Msquare_CCW.yaml
+        │   ├── waypoints_Msquare_CW.yaml
+        │   ├── waypoints_Ssquare_CCW.yaml
+        │   ├── waypoints_Ssquare_CW.yaml
+        │   └── waypoints_track_CCW.yaml  
+        ├── formulas/
+        |   ├── 1t_formulas.yaml
+        │   ├── 1t_formulas.stl
+        │   ├── 2t_formulas.yaml
+        │   ├── 2t_formulas.stl
+        │   ├── 3t_formulas.yaml
+        │   ├── 3t_formulas.stl
+        │   ├── 5t_formulas.yaml
+        │   └── 5t_formulas.stl
+        ├── launch/
+        │   ├── 1_turtle.launch.py
+        │   ├── 2_turtle.launch.py
+        │   ├── 3_turtle.launch.py 
+        │   └── 5_turtle.launch.py      
+        ├── src/
+        │   ├── auto_driver.cpp
+        │   ├── manual_driver.cpp    
+        │   ├── turtlesim_adapter.cpp
+        │   ├── odom_adapter.cpp
+        │   ├── generic_stl_monitor.cpp
+        │   ├── event_listener.cpp
+        |   ├── safety_supervisor.cpp
+        │   ├── __pycache__/
+        │   ├── __init__.py
+        │   └── stl_plotter.py
+        ├── CMakeLists.txt
+        ├── package.xml
+        ├── test/
+        ├── package.xml
+        ├── setup.cfg
+        ├── setup.py
+        └── STLRom/
+```
+
+
 ```text
 ros2_ws/
 └── src/
@@ -29,7 +144,7 @@ ros2_ws/
     │   │   ├── waypoints_Msquare_CW.yaml
     │   │   ├── waypoints_Ssquare_CCW.yaml
     │   │   ├── waypoints_Ssquare_CW.yaml
-    │   │   └──waypoints_track_CCW.yaml   
+    │   │   └── waypoints_track_CCW.yaml   
     │   ├── include/
     │   ├── launch/
     │   │   ├── odom_driver.launch.py
@@ -56,7 +171,7 @@ ros2_ws/
     │   │   ├── 2_turtle.launch.py
     │   │   ├── 3_turtle.launch.py 
     │   │   ├── 5_turtle.launch.py      
-    │   │   └── n_turtle.launch.py
+    │   │   └── 7_turtle.launch.py
     │   ├── src/
     │   │   ├── turtlesim_adapter.cpp
     │   │   ├── odom_adapter.cpp
@@ -199,19 +314,10 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r /cmd_vel:=/tu
 
 ### point_driver.cpp
 Point Driver is a closed-loop geometric waypoint driver that steers a turtlesim robot sequentiallythrough (waypoints_x, waypoints_y) at 50 Hz. Supports manual override, external speed scaling, and lateral pull-over avoidance with direct resumption to the active target waypoint.
-
-```text
-Inputs:
-    Topic: /turtle1/pose -  Subscriber: turtlesim::msg::Pose - Receives the turtlesims current position, orientation and velocity.
-      	   /manual_override - Subscriber: std_msgs::msg::Bool - Boolean to determine automation or manual control. 
-      	   /turtle1/speed_scale  (std_msgs::msg::Float64) Clamped to [0.0, 2.0]; applied in AUTO.
-           /turtle1/avoid_offset (std_msgs::msg::Float64) Clamped to [-3.0, 3.0]; nonzero enters AVOIDING, 0.0 resumes AUTO toward target. 
       
-    Parameters: waypoints_x, waypoints_y, max_speed
+Parameters: waypoints_x, waypoints_y, max_speed
 
-Outputs:
-    Topic: /turtle1/cmd_vel - Publisher: geometry_msgs::msg::Twist - Velocity commands.
-```
+
 
 #### Launch Point Driver
 ##### Terminal:
@@ -236,22 +342,8 @@ ros2 run driver point_driver --ros-args \
 
 ### odometry_driver.cpp
 Odometry driver is a timed trajectory navigator that recieves a list of X/Y coordinates then calculates linear and angular velocities and durations to move the TurtleSim robot to each of those points. It also supports a manual override that allows another node to take control of the robot. When the manual override is toggled, the location is saved via time spent at that particular velocity. When autonomous driving is toggled, the TurtleSim robot will go back to the point at which manual mode was toggled to continue.
-```text
-Inputs:
-    /turtle1/pose         (turtlesim::msg::Pose)  Current pose; ticks control loop.
-    /manual_override      (std_msgs::msg::Bool)   true -> BRAKING/MANUAL; false -> RECOVERING.
-    /turtle1/speed_scale  (std_msgs::msg::Float64) Clamped to [0.0, 2.0]; AUTO only.
-    /turtle1/avoid_offset (std_msgs::msg::Float64) Clamped to [-3.0, 3.0]; nonzero enters
-                                                   AVOIDING from AUTO, 0.0 triggers RECOVERING.
 
-Outputs:
-    /turtle1/cmd_vel      (geometry_msgs::msg::Twist) Velocity commands (suppressed in MANUAL).
-
-Parameters:
-    waypoints_x      (double[], default: [])   Loop X coordinates.
-    waypoints_y      (double[], default: [])   Loop Y coordinates (paired by shorter length).
-    speed_multiplier (double,   default: 1.0)  Scales base 2.0 lin / 1.5 ang; <= 0 -> 1.0.
-```
+Parameters: waypoints_x, waypoints_y, max_speed
 
 #### Launch Odometry Driver
 ##### Terminal:
@@ -262,7 +354,7 @@ ros2 run driver odom_driver --ros-args \
   -p speed_multiplier:=2.5
 ```
 
-##### For additional Turtles:
+##### For additional Turtles
 ##### Terminal:
 ```bash
 ros2 run driver odom_driver --ros-args \
@@ -291,20 +383,13 @@ ros2 run driver manual_driver --ros-args \
  -r /turtle1/cmd_vel:=turtle2/cmd_vel
 ```
 # 4. Waypoints Files
-The waypoints file feeds the X/Y waypoints, the max_speed (point_driver.cpp) or speed_multiplier (odom_driver.cpp) to allow the use of the launch file. 
+The waypoints file feeds the X/Y waypoints, the max_speed (point_driver.cpp) or speed_multiplier (odom_driver.cpp) to allow easier workspace additions. 
 
 # 5. Adapter Files
 ### turtlesim_adapter.cpp
 Converts turtlesim pose messages published from nav_msg::msg::Odometry to std_msg::msg::Float64MultiArray.
 
-```text
-Inputs:
-        Topic: /turtle1/pose    - Subscriber: turtlesim::msg::Pose - Receives turtlesim position and velocity.
-Outputs:
-        Topic: /stl_input       - Publisher: std_msgs/msg/Float64MultiArray (Time, X, Y, V)
-```
-
-For Turtle1
+#### Launch Turtlesim Adapter for Turtle1
 ##### Terminal:
 ```bash
 ros2 run ros2_stl_eval turtlesim_adapter --ros-args \
@@ -312,7 +397,7 @@ ros2 run ros2_stl_eval turtlesim_adapter --ros-args \
   -r /turtle1/pose:=/turtle1/pose \
   -r /stl_input:=/turtle1/stl_input
 ```
-For Turtle2
+#### Launch Turtlesim Adapter for Turtle2
 ##### Terminal:
 ```bash
 ros2 run ros2_stl_eval turtlesim_adapter --ros-args \
@@ -323,14 +408,8 @@ ros2 run ros2_stl_eval turtlesim_adapter --ros-args \
 ### odom_adapter.cpp
 Converts ROS2 position and velocity messages published from nav_msg::msg::Odometry to std_msg::msg::Float64MultiArray.
 
-```text
-Inputs:
-        Topic: /odom - Subscriber: nav_msg::msg::Odometry - Receives robot odometry.
-        Parameters: odom_topic - Specifies which odometry topic to subscribe to.
-Outputs:
-        Topic: /stl_input - Publisher : std_msgs/msg/Float64MultiArray (Time, X, Y, V)
-```
 
+#### Launch the Odomotry Adapter for Robot 1
 ##### Terminal:
 ```bash
 ros2 run driver odom_adapter --ros-args -p odom_topic:=/robot1/odom
@@ -339,33 +418,21 @@ ros2 run driver odom_adapter --ros-args -p odom_topic:=/robot1/odom
 # 6. Evaluation Files
 ### generic_stl_monitor.cpp
 Generic STL Monitor is a real-time Signal Temporal Logic (STL) runtime monitoring node wrapping the STLRom engine. It takes in time-stamped telemetry vectors, evaluates multiple STL formulas over sliding lookahead windows, logs benchmark latency statistics, and publishes continuous robustness bounds.
-```text
-Inputs:
-    Topic: /stl_input (configurable via input_topic) - 
-    Subscriber: std_msgs::msg::Float64MultiArray - Time-stamped signal vector [t, signal_0, signal_1, ...].
 
-    Parameters: input_topic, metrics_topic, formula_file, signal_names, phi_names, phi_lookaheads, publish_rate, bench_log_interval
+Parameters: formula_string, signal_names, formula_name, lookahead_window
 
-Outputs:
-    Topic: /stl_metrics (configurable via metrics_topic) - Publisher: std_msgs::msg::Float64MultiArray - Evaluation timestamp, per-formula robustness triplets [estimate, lower_bound, upper_bound], and callback latency in ms.
-
-Parameters:
-  Required:
-    formula_string / formula_file (str)    Formula string or Path to the .stl formula file.
-    signal_names        (str)              Comma-separated names, must match .stl signal declarations.
-    formula_name        (str)              Name of the formula to evaluate.
-    lookahead_window    (double)           Sliding window in seconds.
-```
+#### Launch the Generic STL Monitor for Turtle 1
 ##### Terminal:
 ```bash
 ros2 run ros2_stl_eval generic_stl_monitor --ros-args \
-  -p formula_string:=$'signal x1, y1, v1\nis_moving := v[t] > 0.01\n' \
+  -p formula_string:=$'signal x1, y1, v1\nis_moving := v[t] > 0.01, in_bounds := x[t] > 0.5 and x[t] < 10.5 and y[t] > 0.5 and y[t] < 10.5\n,' \
   -p signal_names:="['x1', 'y1', 'v1']" \
-  -p phi_names:="['is_moving']" \
-  -p phi_lookaheads:="[0.0]"
+  -p phi_names:="['is_moving', 'in_bounds']" \
+  -p phi_lookaheads:="[0.0, 0.0]"
 ```
 
-#### For 2 Turtles
+#### Launch the Generic STL Monitor for Turtle 2
+##### Terminal:
 ```bash
 ros2 run ros2_stl_eval generic_stl_monitor --ros-args \
   -p formula_string:=$'signal x1, y1, v1, x2, y2, v2\n 1_is_moving := v1[t] > 0.01, 2_is_moving := v2[t] >0.01, safe_1_2 := (x1[t] - x2[t]) * (x1[t] - x2[t]) + (y1[t] - y2[t]) * (y1[t] - y2[t]) > 2.25\n' \
@@ -377,15 +444,10 @@ ros2 run ros2_stl_eval generic_stl_monitor --ros-args \
   -p phi_lookaheads:="[0.0, 0.0, 0.0]"
 ```
 
-#### generic_stl_monitor.cpp with formulas .stl and .yaml files
-Multiple formulas and parameters can easily be kept track of in the formula and parameters files. 
+#### Formula (.stl) and Parameter (.yaml) files
+Multiple formulas and parameters can easily be kept track of in the formula and parameters files. STL formulas are kept in .stl formula files while formula parameters (topics, signal names, phi names and lookahead windows) can be kept in .yaml files.
 
-STL formulas are kept in formula files: 1t_formulas.stl
-                                        2t_formulas.stl
-
-Formula parameters (topics, signal names, phi names and lookahead windows) are kept in: 2t_formulas.yaml
-
-
+#### Launch the Generic STL Monitor using .stl and .yaml files:
 ##### Terminal:
 ```bash
 ros2 run ros2_stl_eval generic_stl_monitor --ros-args \
@@ -393,22 +455,13 @@ ros2 run ros2_stl_eval generic_stl_monitor --ros-args \
        -p formula_file:=src/ros2_stl_eval/formulas/1t_formulas.stl
 ```
 
+## Unpacking Files
 ### event_listener.cpp
-Event Listener is a downstream subscriber that unpacks continuous STLRom robustness triplets from the STL monitor, logs state transitions to the console whenever a formula changes satisfaction status, and republishes discrete state values for downstream logic. It can be used to select particular formulas out of all the formulas sent into the STL monitor.
+The Event Listener receives numerical STLRom robustness results from the STL monitor and converts them into descrete satisfied or violated verdicts. It can be used to select particular formulas from the STLRom input set and publish theri corresponding verdicts for use by downstream logic.
 
-Event_listener does not parse STL math, so you do not pass formula_string (or signal_names / phi_lookaheads) to it—you only need to pass the exact same phi_names list in the same order so it unpacks the /stl_metrics array correctly.
+Parameters: metrics_topic, verdicts_topic, phi_names
 
-```text
-Inputs:
-    Topic: /stl_metrics (configurable via metrics_topic) - Subscriber: std_msgs::msg::Float64MultiArray - Array formatted as [t, (est, low, up) * N, latency_ms].
-
-    Parameters: metrics_topic, verdicts_topic, phi_names
-
-Outputs:
-    Topic: /stl_verdicts (configurable via verdicts_topic) - 
-    Publisher: std_msgs::msg::Float64MultiArray - Array formatted as [t, state_0, state_1, ...] where 1 = SATISFIED and 0 = VIOLATED/UNCERTAIN.
-```
-1 Turtle
+#### Launch the Event Listener for Turtle 1.
 ##### Terminal:
 ```bash
 ros2 run ros2_stl_eval event_listener --ros-args \
@@ -417,7 +470,7 @@ ros2 run ros2_stl_eval event_listener --ros-args \
   -p phi_names:="['is_moving', 'in_bounds', 'is_fast_enough']
 ```
 
-2 Turtles
+#### Launch the Event Listener for Two Turtles.
 ##### Terminal:
 ```bash
 ros2 run ros2_stl_eval event_listener --ros-args \
@@ -426,29 +479,10 @@ ros2 run ros2_stl_eval event_listener --ros-args \
   -p phi_names:="['1_is_moving', '2_is_moving', 'safe_1_2']"
 ```
 ## safety_supervisor.cpp
-Monitors pairwise STL verdicts matching safe_i_j and coordinates collision avoidance across turtles. Latches each pair until satisfied (state >= 0.5) and releases holds on a 10 Hz timer.
-
-```text
-Inputs:
-    /stl_verdicts         (std_msgs::msg::Float64MultiArray) [t, state_0, ...];
-                          topic set by verdicts_topic. Uses layout.dim labels if
-                          present, else phi_names. Violated when state < 0.5.
-    /turtle{N}/pose       (turtlesim::msg::Pose) Registered for every ID in
-                          phi_names and any new safe_<i>_<j> verdict label.
-
-Outputs:
-    /turtle{N}/speed_scale  (std_msgs::msg::Float64) 0.0 (pause), yield_scale, or 1.0.
-    /turtle{N}/avoid_offset (std_msgs::msg::Float64) avoid_offset (pull-over) or 0.0.
+The Safety Supervisor receives STL verdicts and uses them to coordinate robot behavior when potential collisions or unsafe encounters are detected. It analyzes the turtles’ positions and headings to determine which robot should yield, slow down, pause, or pull over. It then publishes speed and avoidance commands to the individual robots, including cooldown periods to allow safe recovery once the conflict clears.
 
 Parameters:
-    verdicts_topic (string,   default: "/stl_verdicts") Verdict subscription topic.
-    phi_names      (string[], default: ["safe_1_2"])    Pre-registered pairs & label fallback.
-    yield_scale    (double,   default: 0.3)             Speed scale for non-head-on yields.
-    cooldown_sec   (double,   default: 2.0)             Hold duration for non-head-on yields.
-    avoid_offset   (double,   default: 1.0)             Lateral offset sent to max(i, j).
-    pause_sec      (double,   default: 1.5)             Head-on pause hold for min(i, j).
-    pullover_sec   (double,   default: 3.5)             Head-on pull-over hold for max(i, j).
-```
+  verdicts_topic, phi_names, yield_scale, cooldown_sec, avoid_offset, pause_sec, pullover_sec
 
 ##### Terminal:
 ```bash
@@ -506,15 +540,15 @@ Launches:
 ```
 1 Turtle Launch Validates
 
- * **End-to-End Telemetry-to-Plot Pipeline:** Confirms that raw /turtle1/pose updates flow cleanly through turtlesim_adapter ([t, x, y, v]), generic_stl_monitor (/stl_metrics), event_listener (/stl_verdicts), and stl_plotter.
+ **End-to-End Telemetry-to-Plot Pipeline:** Confirms that /turtle1/pose updates flow cleanly through turtlesim_adapter ([t, x, y, v]), generic_stl_monitor (/stl_metrics), event_listener (/stl_verdicts), and stl_plotter.
 
- * **Multi-Formula Evaluation:** Evaluates multiple formulas simultaneously over their configured lookahead windows.
+ **Multi-Formula Evaluation:** Evaluates multiple formulas simultaneously over their configured lookahead windows.
 
-  * **Controlled Fault Injection:** Allows manual_driver to take over to test intentionally violating formulas.
+**Controlled Fault Injection:** Allows manual_driver to take over to test intentionally violating formulas.
 
-  * **Recovery:** Verifies that a recovery path can be built back to its saved circuit progress once manual override is released.
+**Recovery:** Verifies that a recovery path can be built back to its saved circuit progress once manual override is released.
 
-  * **Monitor Latency & Warmup Behavior:** Validates lookahead warmup gating and measures single-source STLRom evaluation latency (mean, P95, P99) at full pose update rate before scaling to multi-turtle state vectors.
+**Monitor Latency & Warmup Behavior:** Validates lookahead warmup gating and measures single-source STLRom evaluation latency (mean, P95, P99) at full pose update rate before scaling to multi-turtle state vectors.
 
 ## 2 Turtle Launch
 2 Turtle tests multi-agent STL monitoring and asymmetric head-on collision avoidance verifying that two counter-rotating turtles detect impending head-on collisions and take on either pause or pull-over roles via safety_supervisor, and then recover onto their trajectories without human intervention.

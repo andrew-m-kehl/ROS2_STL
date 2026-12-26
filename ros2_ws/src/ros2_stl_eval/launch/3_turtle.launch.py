@@ -27,12 +27,12 @@ def generate_launch_description():
 
     # 2. Spawn turtle2 after 1 second so turtlesim's /spawn service is ready
     spawn_turtle2 = TimerAction(
-        period=6.0,
+        period=1.0,
         actions=[
             ExecuteProcess(
                 cmd=[
                     'ros2', 'service', 'call', '/spawn', 'turtlesim/srv/Spawn',
-                    "{x: 5.5, y: 5.5, theta: 0.0, name: 'turtle2'}"
+                    "{x: 5.5, y: 2.5, theta: 270.0, name: 'turtle2'}"
                 ],
                 output='screen',
             )
@@ -40,20 +40,78 @@ def generate_launch_description():
     )
     
     spawn_turtle3 = TimerAction(
-        period=12.0,
+        period=1.0,
         actions=[
             ExecuteProcess(
                 cmd=[
                     'ros2', 'service', 'call', '/spawn', 'turtlesim/srv/Spawn',
-                    "{x: 5.5, y: 5.5, theta: 0.0, name: 'turtle3'}"
+                    "{x: 3.5, y: 7.5, theta: 180.0, name: 'turtle3'}"
                 ],
                 output='screen',
             )
         ],
     
     )
+    
+    # # 3. Robustnes Drivers
+    # driver_turtle1 = Node(
+    #     package='driver',
+    #     executable='robustness_driver',
+    #     name='robu_driver_turtle1',
+    #     parameters=[
+    #         {'formula_name': 'in_bounds_1',
+    #         'threshold': 1.0,
+    #         'turn_angle_deg': 35.0,
+    #         'step_distance': .15,
+    #         'forward_speed': 3.0,
+    #         'turn_speed': 2.0},
+    #     ],
+    #     output='screen',
+    # )
 
-    # 3. Odom Drivers (two different speed multipliers)
+    # driver_turtle2 = Node(
+    #     package='driver',
+    #     executable='robustness_driver',
+    #     name='robu_driver_turtle2',
+    #     parameters=[
+    #         {'formula_name': 'in_bounds_2',
+    #         'threshold': 1.0,
+    #         'turn_angle_deg': 25.0,
+    #         'step_distance': .15,
+    #         'forward_speed': 3.0,
+    #         'turn_speed': 2.0},
+    #     ],
+    #     remappings=[
+    #         ('/turtle1/pose', '/turtle2/pose'),
+    #         ('/turtle1/cmd_vel', '/turtle2/cmd_vel'),
+    #         ('/turtle1/speed_scale', '/turtle2/speed_scale'),
+    #         ('/turtle1/avoid_offset', f'/turtle2/avoid_offset'),
+    #     ],
+    #     output='screen',
+    # )
+    
+    # driver_turtle3 = Node(
+    #     package='driver',
+    #     executable='robustness_driver',
+    #     name='robu_driver_turtle3',
+    #     parameters=[
+    #         {'formula_name': 'in_bounds_3',
+    #         'threshold': 1.0,
+    #         'turn_angle_deg': 15.0,
+    #         'step_distance': .15,
+    #         'forward_speed': 3.0,
+    #         'turn_speed': 2.0},
+    #     ],
+    #     remappings=[
+    #         ('/turtle1/pose', '/turtle3/pose'),
+    #         ('/turtle1/cmd_vel', '/turtle3/cmd_vel'),
+    #         ('/turtle1/speed_scale', '/turtle3/speed_scale'),
+    #         ('/turtle1/avoid_offset', f'/turtle3/avoid_offset'),
+    #     ],
+    #     output='screen',
+    # )
+
+    # 3. Odom Drivers
     driver_turtle1 = Node(
         package='driver',
         executable='odom_driver',
@@ -71,7 +129,7 @@ def generate_launch_description():
         name='odom_driver_turtle2',
         parameters=[
             waypoints_Bsquare_CW_yaml,
-            {'speed_multiplier': 2.0},
+            {'speed_multiplier': 1.25},
         ],
         remappings=[
             ('/turtle1/pose', '/turtle2/pose'),
@@ -88,7 +146,7 @@ def generate_launch_description():
         name='odom_driver_turtle3',
         parameters=[
             waypoints_Bsquare_CCW_yaml,
-            {'speed_multiplier': 1.75},
+            {'speed_multiplier': 1.5},
         ],
         remappings=[
             ('/turtle1/pose', '/turtle3/pose'),
@@ -99,7 +157,7 @@ def generate_launch_description():
         output='screen',
     )
 
-    # # 3. Point Driver
+    # # 3. Point Drivers
     # driver_turtle1 = Node(
     #     package='driver',
     #     executable='point_driver',
@@ -217,6 +275,7 @@ def generate_launch_description():
         ],
         output='screen',
     )
+
     # 8. Safety Supervisor (throttles turtle2 when safe_1_2 is violated)
     safety_supervisor = Node(
         package='ros2_stl_eval',
@@ -244,6 +303,6 @@ def generate_launch_description():
         adapter_turtle3,
         stl_monitor,
         event_listener,
-        stl_plotter,
+        # stl_plotter,
         safety_supervisor
     ])

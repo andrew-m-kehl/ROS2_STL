@@ -4,13 +4,14 @@
 signal x, y, v
 
 # Corner Zones
-c0 := (x[t] > 0.5 and x[t] < 1.5) and (y[t] > 0.5 and y[t] < 1.5)
+c0 := (x[t] > 1.5 and x[t] < 1.5) and (y[t] > 0.5 and y[t] < 1.5)
 c1 := (x[t] > 9.5 and x[t] < 10.5) and (y[t] > 0.5 and y[t] < 1.5)
 c2 := (x[t] > 9.0 and x[t] < 10.5) and (y[t] > 9.5 and y[t] < 10.5)
 c3 := (x[t] > 0.5 and x[t] < 1.0) and (y[t] > 9.5 and y[t] < 10.5)
 
 # Boundary
-in_bounds := x[t] > 0.5 and x[t] < 10.5 and y[t] > 0.5 and y[t] < 10.5
+outer_bounds := x[t] > 0.5 and x[t] < 10.5 and y[t] > 0.5 and y[t] < 10.5
+inner_bounds := x[t] < 4.0 or x[t] > 7.0 or y[t] < 4.0 or y[t] > 7.0 
 
 
 # Basic bounding logic & formulas

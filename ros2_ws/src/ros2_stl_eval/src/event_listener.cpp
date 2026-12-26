@@ -1,6 +1,6 @@
 /*
-Event Listener:
-A downstream subscriber that unpacks continuous STLRom robustness triplets from the STL monitor, logs state transitions to the console whenever a formula changes satisfaction status, and republishes discrete state values for downstream logic.
+Event Listener: 
+Receives numerical STLRom robustness results from the STL monitor and converts them into descrete satisfied or violated verdicts. 
 
 Inputs:
     Topic: /stl_metrics (configurable via metrics_topic) - Subscriber: std_msgs::msg::Float64MultiArray - Array formatted as [t, (est, low, up) * N, latency_ms].

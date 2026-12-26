@@ -19,31 +19,44 @@ def generate_launch_description():
         output='screen',
         ),
 
+        
         # Node(
-        # package='driver',
-        # executable='turtle_driver',
-        # name='turtle_driver_turtle1',
-        # output='screen',
+        #     package='driver',
+        #     executable='odom_driver',
+        #     name='odom_driver_turtle1',
+        #     parameters=[
+        #         waypoints_yaml,
+        #         {'speed_multiplier': 2.0},
+        #     ],
+        #     output='screen',
         # ),
-        
-        Node(
-        package='driver',
-        executable='odom_driver',
-        name='odom_driver_turtle1',
-        parameters=[
-            waypoints_yaml,
-            {'speed_multiplier': 2.0},
-        ],
-        output='screen',
-        ),
-        
-        Node(
-            package='driver', 
-            executable='manual_driver',
-            name='manual_driver',
+
+Node(
+            package='driver',
+            executable='robustness_driver',
+            name='robu_driver_turtle1',
+            parameters=[{
+                'outer_formula_name': 'outer_bounds',
+                'inner_formula_name': 'inner_bounds',
+                'direction': 'CCW',
+                'threshold': 1.0,
+                'turn_angle_deg': 25.0,
+                'step_distance': 0.75,
+                'min_step_distance': 0.10,
+                'max_step_distance': 1.50,
+                'forward_speed': 2.0,
+                'turn_speed': 2.0,
+            }],
             output='screen',
-            prefix=['gnome-terminal -- '] 
         ),
+        
+        # Node(
+        #     package='driver', 
+        #     executable='manual_driver',
+        #     name='manual_driver',
+        #     output='screen',
+        #     prefix=['gnome-terminal -- '] 
+        # ),
         
         Node(
         package='ros2_stl_eval',
@@ -63,26 +76,26 @@ def generate_launch_description():
             output='screen'
         ),
 
-        Node(
-            package='ros2_stl_eval',
-            executable='event_listener',
-            name='event_listener',
-            parameters=[{
-                'metrics_topic': '/stl_metrics',
-                'verdicts_topic': '/stl_verdicts',
-                'phi_names': ['in_bounds', 'is_moving', 'is_fast_enough', 'all_nodes'],
-            }],
-            output='screen'
-        ),
+        # Node(
+        #     package='ros2_stl_eval',
+        #     executable='event_listener',
+        #     name='event_listener',
+        #     parameters=[{
+        #         'metrics_topic': '/stl_metrics',
+        #         'verdicts_topic': '/stl_verdicts',
+        #         'phi_names': ['in_bounds'],
+        #     }],
+        #     output='screen'
+        # ),
 
-        Node(
-            package='ros2_stl_eval_plotter',
-            executable='stl_plotter',
-            name='stl_plotter',
-            parameters=[{'metrics_topic': '/stl_verdicts',
-                         'phi_names': ['in_bounds', 'is_moving', 'is_fast_enough', 'all_nodes'],
-            }],
-            remappings=[('/stl_metrics', '/stl_verdicts')],
-            output='screen'
-        ),
+        # Node(
+        #     package='ros2_stl_eval_plotter',
+        #     executable='stl_plotter',
+        #     name='stl_plotter',
+        #     parameters=[{'metrics_topic': '/stl_verdicts',
+        #                  'phi_names': ['in_bounds', 'is_moving', 'is_fast_enough', 'all_nodes'],
+        #     }],
+        #     remappings=[('/stl_metrics', '/stl_verdicts')],
+        #     output='screen'
+        # ),
     ])

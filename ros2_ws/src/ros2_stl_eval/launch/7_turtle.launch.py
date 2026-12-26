@@ -155,8 +155,8 @@ def generate_launch_description():
         parameters=[
             {'formula_name': 'in_bounds_3',
             'threshold': 1.0,
-            'turn_angle_deg': 80.0,
-            'step_distance': 2.0,
+            'turn_angle_deg': 35.0,
+            'step_distance': .25,
             'forward_speed': 2.0,
             'turn_speed': 2.0},
         ],
@@ -176,8 +176,8 @@ def generate_launch_description():
         parameters=[
             {'formula_name': 'in_bounds_4',
             'threshold': 1.0,
-            'turn_angle_deg': 80.0,
-            'step_distance': 2.0,
+            'turn_angle_deg': 35.0,
+            'step_distance': 0.3,
             'forward_speed': 2.0,
             'turn_speed': 2.0},
         ],
@@ -197,8 +197,8 @@ def generate_launch_description():
         parameters=[
             {'formula_name': 'in_bounds_5',
             'threshold': 1.0,
-            'turn_angle_deg': 80.0,
-            'step_distance': 2.0,
+            'turn_angle_deg': 40.0,
+            'step_distance': 0.35,
             'forward_speed': 2.0,
             'turn_speed': 2.0},
         ],
@@ -240,7 +240,7 @@ def generate_launch_description():
             {'formula_name': 'in_bounds_7',
             'threshold': 1.0,
             'turn_angle_deg': 35.0,
-            'step_distance': 0.25,
+            'step_distance': 0.35,
             'forward_speed': 2.0,
             'turn_speed': 2.0},
         ],
@@ -464,7 +464,7 @@ def generate_launch_description():
         parameters=[{
             'metrics_topic': '/stl_metrics',
             'verdicts_topic': '/stl_verdicts',
-            'phi_names': ["safe_1_2", "safe_1_3", "safe_1_4", "safe_1_5", "safe_1_6", "safe_1_7", "safe_2_3", "safe_2_4", "safe_2_5", "safe_2_6", "safe_2_7", "safe_3_4", "safe_3_5", "safe_3_6", "safe_3_6", "safe_4_5", "safe_4_6", "safe_4_7" , "safe_5_6", "safe_5_7", "safe_6_7"],
+            'phi_names': ["safe_1_2", "safe_1_3", "safe_1_4", "safe_1_5", "safe_1_6", "safe_1_7", "safe_2_3", "safe_2_4", "safe_2_5", "safe_2_6", "safe_2_7", "safe_3_4", "safe_3_5", "safe_3_6", "safe_3_7", "safe_4_5", "safe_4_6", "safe_4_7" , "safe_5_6", "safe_5_7", "safe_6_7"],
         }],
         output='screen',
     )
@@ -491,7 +491,7 @@ def generate_launch_description():
         name='safety_supervisor',
         parameters=[{
             'verdicts_topic': '/stl_verdicts',
-            'phi_names': ["safe_1_2", "safe_1_3", "safe_1_4", "safe_1_5", "safe_1_6", "safe_1_7", "safe_2_3", "safe_2_4", "safe_2_5", "safe_2_6", "safe_2_7", "safe_3_4", "safe_3_5", "safe_3_6", "safe_3_6", "safe_4_5", "safe_4_6", "safe_4_7" , "safe_5_6", "safe_5_7", "safe_6_7"],
+            'phi_names': ["safe_1_2", "safe_1_3", "safe_1_4", "safe_1_5", "safe_1_6", "safe_1_7", "safe_2_3", "safe_2_4", "safe_2_5", "safe_2_6", "safe_2_7", "safe_3_4", "safe_3_5", "safe_3_6", "safe_3_7", "safe_4_5", "safe_4_6", "safe_4_7" , "safe_5_6", "safe_5_7", "safe_6_7"],
             'yield_scale': 0.01,
             'cooldown_sec': 2.0,
         }],
